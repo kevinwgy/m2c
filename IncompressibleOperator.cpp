@@ -582,6 +582,10 @@ IncompressibleOperator::PopulateInactiveGhosts(SpaceVariable3D &V, double*** id,
   gfo->PopulateInactiveNodesForInco(V3, id, EBDS);
 
   PopulateInactiveCellBoundaries(V3, id, V);
+
+  V3.StoreMeshCoordinates(spo.coordinates);
+  V3.WriteToVTRFile("GhostCells.vtr","vars");
+  exit_mpi();
 }
 
 //--------------------------------------------------------------------------
