@@ -67,7 +67,7 @@ public:
 
   void ApplyBoundaryConditions(SpaceVariable3D &V); //!< Also modify non-ghost entries (due to MAC grid)
 
-  void PopulateInactiveGhosts(SpaceVariable3D &V, SpaceVariable3D &ID, vector<SpaceVariable3D*>& Phi,
+  void PopulateInactiveGhosts(SpaceVariable3D &V, double*** id, vector<SpaceVariable3D*>& Phi,
                               std::vector<std::unique_ptr<EmbeddedBoundaryDataSet> > *EBDS);
 
   void BuildVelocityEquationSIMPLE(int dir, //!< dir: 0,1,2 for x,y,z
@@ -141,7 +141,7 @@ private:
   void CopyAndInterpolateVelocityToCellCenters(SpaceVariable3D &V, SpaceVariable3D &Vout);
 
   //! Interpolate velocity from cell centers (V3) to MAC grid (V) --- only populate cells w/ id = inactive
-  void PopulateInactiveCellBoundaries(SpaceVariable3D &V3, SpaceVariable3D &ID, SpaceVariable3D &V);
+  void PopulateInactiveCellBoundaries(SpaceVariable3D &V3, double*** id, SpaceVariable3D &V);
 
   //! Function "A" -- Eq.(5.64) in Patankar's book
   inline double PowerLaw(double pc) {double pp=1.0-0.1*fabs(pc); return pp>0.0 ? pow(pp,5) : 0.0;}

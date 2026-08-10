@@ -218,7 +218,7 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
 
 
    if(embed)
-     inco.PopulateInactiveGhosts(V, ID, Phi, EBDS.get()); //!< V gets updated 
+     inco.PopulateInactiveGhosts(V, id, Phi, EBDS.get()); //!< V gets updated 
 
 
     Vec5D***      v = (Vec5D***)V.GetDataPointer();

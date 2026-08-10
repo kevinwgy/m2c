@@ -65,7 +65,7 @@ public:
                                     std::vector<std::unique_ptr<EmbeddedBoundaryDataSet> > *EBDS,
                                     SpaceVariable3D &Vgf);
 
-  int PopulateInactiveNodesForInco(SpaceVariable3D &V3, SpaceVariable3D &ID,
+  int PopulateInactiveNodesForInco(SpaceVariable3D &V3, double*** id,
                                    std::vector<std::unique_ptr<EmbeddedBoundaryDataSet> > *EBDS);
 
 private:

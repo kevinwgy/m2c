@@ -572,16 +572,16 @@ IncompressibleOperator::ApplyBoundaryConditions(SpaceVariable3D &V)
 //--------------------------------------------------------------------------
 
 void
-IncompressibleOperator::PopulateInactiveGhosts(SpaceVariable3D &V, SpaceVariable3D &ID,
+IncompressibleOperator::PopulateInactiveGhosts(SpaceVariable3D &V, double*** id,
                                                [[maybe_unused]] vector<SpaceVariable3D*>& Phi,
                                                std::vector<std::unique_ptr<EmbeddedBoundaryDataSet> > *EBDS)
 {
   InterpolateVelocityToCellCenters(V, V3);
 
   assert(gfo);
-  gfo->PopulateInactiveNodesForInco(V3, ID, EBDS);
+  gfo->PopulateInactiveNodesForInco(V3, id, EBDS);
 
-  PopulateInactiveCellBoundaries(V3, ID, V);
+  PopulateInactiveCellBoundaries(V3, id, V);
 }
 
 //--------------------------------------------------------------------------
@@ -4010,13 +4010,12 @@ IncompressibleOperator::CopyAndInterpolateVelocityToCellCenters(SpaceVariable3D 
 //--------------------------------------------------------------------------
 
 void
-IncompressibleOperator::PopulateInactiveCellBoundaries(SpaceVariable3D &V3, SpaceVariable3D &ID,
+IncompressibleOperator::PopulateInactiveCellBoundaries(SpaceVariable3D &V3, double*** id,
                                                        SpaceVariable3D &V)
 {
   GlobalMeshInfo& global_mesh(spo.GetGlobalMeshInfo());
 
   Vec3D***  v3 = (Vec3D***)V3.GetDataPointer();
-  double*** id = ID.GetDataPointer();
   Vec5D***  v  = (Vec5D***)V.GetDataPointer();
 
   double cm, cp;
@@ -4040,7 +4039,6 @@ IncompressibleOperator::PopulateInactiveCellBoundaries(SpaceVariable3D &V3, Spac
         v[k][j][i][3] = k-1>=0 ? (cp*v3[k-1][j][i][2] + cm*v3[k][j][i][2])/(cm+cp) : v3[k][j][i][2];
       }
 
-  ID.RestoreDataPointerToLocalVector();
   V3.RestoreDataPointerToLocalVector();
   V.RestoreDataPointerAndInsert();
 }

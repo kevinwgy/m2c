@@ -506,14 +506,13 @@ update_image:
 //-------------------------------------------------------------
 
 int
-GhostFluidOperator::PopulateInactiveNodesForInco(SpaceVariable3D &V3, SpaceVariable3D &ID,
+GhostFluidOperator::PopulateInactiveNodesForInco(SpaceVariable3D &V3, double*** id,
                         std::vector<std::unique_ptr<EmbeddedBoundaryDataSet> > *EBDS)
 {
   assert(EBDS && EBDS->size()>0);
   assert(neicomm.GetCustomNeighborsLayer()>0 ||
          neicomm.GetCustomNeighborsDist()>0.0); //make sure custom neighbor list is built
 
-  double*** id = ID.GetDataPointer();
 
   // ----------------------------------------------------------------------------
   // Step 1: Identify ghost nodes inside the subdomain that need to be populated
@@ -521,7 +520,6 @@ GhostFluidOperator::PopulateInactiveNodesForInco(SpaceVariable3D &V3, SpaceVaria
   int number_of_ghosts = TagInactiveNodes(id, 2); //2 layers; Tag and ghosts_ijk get computed 
 
   if(number_of_ghosts==0) {
-    ID.RestoreDataPointerToLocalVector();
     return 0;
   }
 
@@ -639,8 +637,6 @@ GhostFluidOperator::PopulateInactiveNodesForInco(SpaceVariable3D &V3, SpaceVaria
   }
 
   V3.RestoreDataPointerAndInsert();
-
-  ID.RestoreDataPointerToLocalVector();
 
   return number_of_ghosts;
 }
