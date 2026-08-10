@@ -348,9 +348,12 @@ GhostFluidOperator::ProjectGhostsToInterface(vector<std::unique_ptr<EmbeddedBoun
 
     Int3& tnodes((*EBDS)[mysurf]->surface_ptr->elems[cp.tid]);
 
-    // get position at projection point
+    // KW: get position at projection point
     ghosts_xp[n] = cp.xi[0]*X[tnodes[0]] + cp.xi[1]*X[tnodes[1]] 
                  + cp.xi[2]*X[tnodes[2]]; 
+
+    // ER: compute boundary point for thickened boundary pt.
+    ghosts_xp[n] = ComputeBoundaryPoint(cp.xi,X,tnodes,global_mesh.GetXYZ(g),(*EBDS)[mysurf]->half_thickness);
 
     // get velocity at projeciton point
     ghosts_vp[n] = cp.xi[0]*Udot[tnodes[0]] + cp.xi[1]*Udot[tnodes[1]]
@@ -645,6 +648,34 @@ GhostFluidOperator::PopulateInactiveNodesForInco(SpaceVariable3D &V3, double*** 
   return number_of_ghosts;
 }
 
+//-------------------------------------------------------------
+Vec3D
+GhostFluidOperator::ComputeBoundaryPoint(const double (&cp_xi)[3], vector<Vec3D> &X, Int3& tnodes,Vec3D gnode_coords,double half_thickness)
+{
+
+  //Step 1: determine dist. vector
+  Vec3D nothick_boundpt = cp_xi[0]*X[tnodes[0]] + cp_xi[1]*X[tnodes[1]]
+               + cp_xi[2]*X[tnodes[2]]; //pt. on actual boundary (non-thickened)
+  Vec3D dhat = gnode_coords - nothick_boundpt; //actual bound. pt. is center
+
+  //Step 2: find boundary point on thickened surface
+  Vec3D boundpt = nothick_boundpt;
+  double tol = 1.0e-5 * half_thickness;
+
+  //x coord.
+  if (abs(dhat[0]) > tol)
+    boundpt.v[0] = (dhat.v[0] > 0) ? nothick_boundpt.v[0] + half_thickness : nothick_boundpt.v[0] - half_thickness;
+
+  //y coord.
+  if (abs(dhat[1]) > tol)
+    boundpt.v[1] = (dhat.v[1] > 0) ? nothick_boundpt.v[1] + half_thickness : nothick_boundpt.v[1] - half_thickness;
+
+  //z coord.
+  if (abs(dhat[2]) > tol)
+    boundpt.v[2] = (dhat.v[2] > 0) ? nothick_boundpt.v[2] + half_thickness : nothick_boundpt.v[2] - half_thickness;
+
+  return boundpt;
+}
 //-------------------------------------------------------------
 
 int

@@ -85,6 +85,9 @@ private:
                            std::vector<Int3> &images_ijk, std::vector<Vec3D> &images_xi,
                            std::vector<Vec3D> &images_xyz, std::vector<int> &ghosts_tag);
 
+  //! Compute boundary point on thicknend surface
+  Vec3D ComputeBoundaryPoint(const double (&cp_xi)[3], vector<Vec3D> &X, Int3& tnodes, Vec3D gnode_coords, double half_thickness);
+
 };
 
 
