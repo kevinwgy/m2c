@@ -428,8 +428,10 @@ GhostFluidOperator::FindImagesForGhosts(double*** id, vector<Vec3D> &ghosts_xyz,
     }
 
     //3.2 Exchange info (id) w/ neighbors
-    neicomm.Request(id, 1, neighbor_requests, neighbor_received, 0);
-    assert(neighbor_received.size() == neighbor_requests.size());
+    if ((int)neighbor_requests.size() > 0) {
+      neicomm.Request(id, 1, neighbor_requests, neighbor_received, 0);
+      assert(neighbor_received.size() == neighbor_requests.size());
+    }
 
     //3.3. Now, determine whether each ghost node is usable. If not, move further
     for(auto&& n : undetermined) {
@@ -580,8 +582,10 @@ GhostFluidOperator::PopulateInactiveNodesForInco(SpaceVariable3D &V3, double*** 
     }
   }
 
-  neicomm.Request((double***)vel, 3, neighbor_requests, neighbor_received, 3);//custom
-  assert(neighbor_received.size() == 3*neighbor_requests.size());
+  if ((int)neighbor_requests.size() > 0) {
+    neicomm.Request((double***)vel, 3, neighbor_requests, neighbor_received, 3);//custom
+    assert(neighbor_received.size() == 3*neighbor_requests.size());
+  }
 
   // 4.2: Populate ghost nodes
   EmbeddedBoundaryFormula formula(EmbeddedBoundaryFormula::LINEAR_EXTRAPOLATION);
