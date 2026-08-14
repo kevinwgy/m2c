@@ -81,7 +81,8 @@ private:
                                 std::vector<int> &ghosts_tag);
 
   //! Find a *valid* image for each ghost node. "ghosts_tag" is completed. Some images are changed.
-  void FindImagesForGhosts(double*** id, std::vector<Vec3D> &ghosts_xyz,
+  void FindImagesForGhosts(std::vector<std::unique_ptr<EmbeddedBoundaryDataSet> > *EBDS,
+                           double*** id, std::vector<Vec3D> &ghosts_xyz,
                            std::vector<Int3> &images_ijk, std::vector<Vec3D> &images_xi,
                            std::vector<Vec3D> &images_xyz, std::vector<int> &ghosts_tag);
 

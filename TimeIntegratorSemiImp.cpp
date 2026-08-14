@@ -169,6 +169,10 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
   std::unique_ptr<vector<std::unique_ptr<EmbeddedBoundaryDataSet> > > EBDS
       = embed ? embed->GetPointerToEmbeddedBoundaryData() : nullptr;
 
+
+  //TODO:KW debug
+  V.StoreMeshCoordinates(spo.GetMeshCoordinates());
+  V.WriteToVTRFile("V0.vtr", "V");
   
   double*** id = ID.GetDataPointer();
 
@@ -220,6 +224,10 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
    if(embed)
      inco.PopulateInactiveGhosts(V, id, Phi, EBDS.get()); //!< V gets updated 
 
+    //TODO: KW Debug
+    print("I am here!\n");
+    V.WriteToVTRFile("V.vtr", "V");
+    exit_mpi();
 
     Vec5D***      v = (Vec5D***)V.GetDataPointer();
     double*** vturb = Vturb ? Vturb->GetDataPointer() : NULL;

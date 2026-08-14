@@ -578,14 +578,26 @@ IncompressibleOperator::PopulateInactiveGhosts(SpaceVariable3D &V, double*** id,
 {
   InterpolateVelocityToCellCenters(V, V3);
 
+  Vec3D*** v3 = (Vec3D***)V3.GetDataPointer();
+  for(int j=2; j<=4; j++)
+    for(int i=3; i<=5; i++)
+      fprintf(stdout,"v3[0][%d][%d] = (%e %e %e).\n", j, i, v3[0][j][i][0], v3[0][j][i][1], v3[0][j][i][2]);
+
   assert(gfo);
   gfo->PopulateInactiveNodesForInco(V3, id, EBDS);
 
+  //fprintf(stdout,"I AM HERE.\n");
+  for(int j=2; j<=4; j++)
+    for(int i=3; i<=5; i++)
+      fprintf(stdout,"v3[0][%d][%d] = (%e %e %e).\n", j, i, v3[0][j][i][0], v3[0][j][i][1], v3[0][j][i][2]);
+
   PopulateInactiveCellBoundaries(V3, id, V);
 
+  
   V3.StoreMeshCoordinates(spo.coordinates);
   V3.WriteToVTRFile("GhostCells.vtr","vars");
-  exit_mpi();
+  //exit_mpi();
+  
 }
 
 //--------------------------------------------------------------------------

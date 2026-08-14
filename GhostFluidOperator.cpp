@@ -96,7 +96,7 @@ GhostFluidOperator::PopulateInactiveNodesForVisco(SpaceVariable3D &V,
   // Step 3: Find a usable image for each ghost node, starting w/ the one found above
   //         Determine "ghosts_tag"
   // ----------------------------------------------------------------------------
-  FindImagesForGhosts(id, ghosts_xyz, images_ijk, images_xi, images_xyz, ghosts_tag);
+  FindImagesForGhosts(EBDS, id, ghosts_xyz, images_ijk, images_xi, images_xyz, ghosts_tag);
 
 
   // ----------------------------------------------------------------------------
@@ -353,7 +353,7 @@ GhostFluidOperator::ProjectGhostsToInterface(vector<std::unique_ptr<EmbeddedBoun
                  + cp.xi[2]*X[tnodes[2]]; 
 
     // ER: compute boundary point for thickened boundary pt.
-    ghosts_xp[n] = ComputeBoundaryPoint(cp.xi,X,tnodes,global_mesh.GetXYZ(g),(*EBDS)[mysurf]->half_thickness);
+    //ghosts_xp[n] = ComputeBoundaryPoint(cp.xi,X,tnodes,global_mesh.GetXYZ(g),(*EBDS)[mysurf]->half_thickness);
 
     // get velocity at projeciton point
     ghosts_vp[n] = cp.xi[0]*Udot[tnodes[0]] + cp.xi[1]*Udot[tnodes[1]]
@@ -381,7 +381,8 @@ GhostFluidOperator::ProjectGhostsToInterface(vector<std::unique_ptr<EmbeddedBoun
 //-------------------------------------------------------------
 
 void
-GhostFluidOperator::FindImagesForGhosts(double*** id, vector<Vec3D> &ghosts_xyz,
+GhostFluidOperator::FindImagesForGhosts(vector<std::unique_ptr<EmbeddedBoundaryDataSet> > *EBDS,
+                                        double*** id, vector<Vec3D> &ghosts_xyz,
                                         vector<Int3> &images_ijk, vector<Vec3D> &images_xi,
                                         vector<Vec3D> &images_xyz, vector<int> &ghosts_tag)
 {
@@ -393,13 +394,31 @@ GhostFluidOperator::FindImagesForGhosts(double*** id, vector<Vec3D> &ghosts_xyz,
   // Put the undertermined ghosts in a set. Clear this set gradually.
   std::set<int> undetermined;
   for(int n=0; n<(int)ghosts_ijk.size(); n++) {
+
     // if dist from ghost to interface <5% of element size, apply const extrap
-    if((images_xyz[n]-ghosts_xyz[n]).norm() < 0.1*global_mesh.GetMinDXYZ(ghosts_ijk[n])) 
+    if((images_xyz[n]-ghosts_xyz[n]).norm() < 0.1*global_mesh.GetMinDXYZ(ghosts_ijk[n])) {
       ghosts_tag[n] = 0;
-    else if(ghosts_tag[n]<0)
+      continue;
+    }
+
+    // if ghost is occluded (within user-specified interface thickness), apply const extrap
+    bool occluded = false;
+    for(auto&& data : *EBDS)
+      if(data->occluded_ptr->find(ghosts_ijk[n]) != data->occluded_ptr->end() ||
+         data->imposed_occluded_ptr->find(ghosts_ijk[n]) != data->imposed_occluded_ptr->end()) {
+        occluded = true;
+        break;
+      }
+    if(occluded) {
+      ghosts_tag[n] = 0;
+      continue;
+    }
+
+    if(ghosts_tag[n]<0)
       undetermined.insert(n);
   }
  
+
   // Run five iterations
   for(int iter=0; iter<5; iter++) {
 
@@ -550,7 +569,7 @@ GhostFluidOperator::PopulateInactiveNodesForInco(SpaceVariable3D &V3, double*** 
   // Step 3: Find a usable image for each ghost node, starting w/ the one found above
   //         Determine "ghosts_tag"
   // ----------------------------------------------------------------------------
-  FindImagesForGhosts(id, ghosts_xyz, images_ijk, images_xi, images_xyz, ghosts_tag);
+  FindImagesForGhosts(EBDS, id, ghosts_xyz, images_ijk, images_xi, images_xyz, ghosts_tag);
 
 
   // ----------------------------------------------------------------------------
