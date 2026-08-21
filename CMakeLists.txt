@@ -18,6 +18,8 @@ SET(CMAKE_CXX_COMPILER mpicxx)
 
 # add path to find_package scripts
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+list(APPEND CMAKE_MODULE_PATH "$ENV{EIGEN3_DIR}/cmake")
+list(APPEND CMAKE_MODULE_PATH "$ENV{BOOST_DIR}")
 
 # compiler flags (turn on all the warnings)
 set(CMAKE_CXX_FLAGS "-Wall -Wextra -Wno-reorder")
@@ -43,6 +45,7 @@ if(NOT "${PETSc_INCLUDE_DIR}" STREQUAL "")
   include_directories("${PETSc_INCLUDE_DIR}")
 endif()
 
+set(EIGEN3_INCLUDE_DIR "$ENV{EIGEN3_DIR}")
 find_package(Eigen3 3.3 REQUIRED)
 if(NOT "${EIGEN3_INCLUDE_DIR}" STREQUAL "")
   message("-- Found Eigen3: ${EIGEN3_INCLUDE_DIR}")
@@ -51,6 +54,7 @@ else()
   message(FATAL_ERROR "ERROR: Found Eigen3 but EIGEN3_INCLUDE_DIR undefined. (Try again with -DEIGEN3_INCLUDE_DIR=<provide-path-here>")
 endif()
 
+set(Boost_INCLUDE_DIR "$ENV{BOOST_DIR}")
 find_package(Boost 1.72 REQUIRED)
 if(NOT "${Boost_INCLUDE_DIR}" STREQUAL "")
   include_directories("${Boost_INCLUDE_DIR}")
