@@ -142,6 +142,7 @@ GhostFluidOperator::PopulateInactiveNodesForVisco(SpaceVariable3D &V,
   neicomm.Request((double***)vel, 3, neighbor_requests, neighbor_received, 0);
   assert(neighbor_received.size() == 3*neighbor_requests.size());
 
+
   // 4.2: Populate ghost nodes
   EmbeddedBoundaryFormula formula(EmbeddedBoundaryFormula::LINEAR_EXTRAPOLATION);
 
@@ -348,12 +349,9 @@ GhostFluidOperator::ProjectGhostsToInterface(vector<std::unique_ptr<EmbeddedBoun
 
     Int3& tnodes((*EBDS)[mysurf]->surface_ptr->elems[cp.tid]);
 
-    // KW: get position at projection point
+    // get position at projection point
     ghosts_xp[n] = cp.xi[0]*X[tnodes[0]] + cp.xi[1]*X[tnodes[1]] 
                  + cp.xi[2]*X[tnodes[2]]; 
-
-    // ER: compute boundary point for thickened boundary pt.
-    //ghosts_xp[n] = ComputeBoundaryPoint(cp.xi,X,tnodes,global_mesh.GetXYZ(g),(*EBDS)[mysurf]->half_thickness);
 
     // get velocity at projeciton point
     ghosts_vp[n] = cp.xi[0]*Udot[tnodes[0]] + cp.xi[1]*Udot[tnodes[1]]

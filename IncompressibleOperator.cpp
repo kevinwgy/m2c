@@ -4050,7 +4050,7 @@ IncompressibleOperator::PopulateInactiveCellBoundaries(SpaceVariable3D &V3, doub
           continue;
 
         //Density
-        v[k][j][i][0] = 1.0;
+        v[k][j][i][0] = iod.eqs.materials.dataMap[0]->incompModel.rho0;
         //Velocity
         cm = global_mesh.GetDx(i-1);
         cp = global_mesh.GetDx(i);
