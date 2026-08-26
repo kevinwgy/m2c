@@ -448,10 +448,8 @@ GhostFluidOperator::FindImagesForGhosts(vector<std::unique_ptr<EmbeddedBoundaryD
     }
 
     //3.2 Exchange info (id) w/ neighbors
-    if ((int)neighbor_requests.size() > 0) {
-      neicomm.Request(id, 1, neighbor_requests, neighbor_received, 0);
-      assert(neighbor_received.size() == neighbor_requests.size());
-    }
+    neicomm.Request(id, 1, neighbor_requests, neighbor_received, 0);
+    assert(neighbor_received.size() == neighbor_requests.size());
 
     //3.3. Now, determine whether each ghost node is usable. If not, move further
     for(auto&& n : undetermined) {
@@ -508,7 +506,13 @@ update_image:
     for(auto&& n : found)
       assert(undetermined.erase(n)); //"erase" must return 1, i.e. "n" is found from undetermined
 
-    if(undetermined.empty())
+    // find total remaining 
+    int total_remaining = undetermined.size();
+    MPI_Allreduce(MPI_IN_PLACE, &total_remaining, 1, MPI_INT, MPI_SUM, comm);
+
+    //KW: if(undetermined.empty())
+    //ER MOD: to prevent deadlock when requesting image points that are in other subdomains
+    if(total_remaining == 0)
       break; //Hurray
   }
 
@@ -602,10 +606,8 @@ GhostFluidOperator::PopulateInactiveNodesForInco(SpaceVariable3D &V3, double*** 
     }
   }
 
-  if ((int)neighbor_requests.size() > 0) {
-    neicomm.Request((double***)vel, 3, neighbor_requests, neighbor_received, 3);//custom
-    assert(neighbor_received.size() == 3*neighbor_requests.size());
-  }
+  neicomm.Request((double***)vel, 3, neighbor_requests, neighbor_received, 3);//custom
+  assert(neighbor_received.size() == 3*neighbor_requests.size());
 
   // 4.2: Populate ghost nodes
   EmbeddedBoundaryFormula formula(EmbeddedBoundaryFormula::LINEAR_EXTRAPOLATION);

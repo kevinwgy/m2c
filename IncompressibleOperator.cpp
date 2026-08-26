@@ -4065,6 +4065,7 @@ IncompressibleOperator::PopulateInactiveCellBoundaries(SpaceVariable3D &V3, doub
         v[k][j][i][3] = k-1>=0 ? (cp*v3[k-1][j][i][2] + cm*v3[k][j][i][2])/(cm+cp) : v3[k][j][i][2];
 
         //Pressure
+        // Nothing to do?
 
       }
 

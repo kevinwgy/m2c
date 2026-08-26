@@ -363,6 +363,7 @@ NeighborCommunicator::Request(double*** v, int dof,
 
 
   //Step 2: Get the size of each package
+  //fprintf(stdout,"[Rank: %d] Requests() Step 2\n",rank);
   vector<int> counter(Nneigh, 0);
   vector<int> counter2(Nneigh, 0);
    
@@ -370,17 +371,21 @@ NeighborCommunicator::Request(double*** v, int dof,
   vector<MPI_Request> send_requests;
   vector<MPI_Request> recv_requests;
   for(int p=0; p<Nneigh; p++) {
+    //fprintf(stdout,"[Rank: %d] p = %d\n",rank,p);
     send_requests.push_back(MPI_Request());
     proc = (*neighbors_ptr)[p];
     counter2[p] = neighbor_requests[p].size();
+    //fprintf(stdout,"[Rank: %d] proc = %d, Nneigh = %d\n",rank,proc,Nneigh);
     MPI_Isend(&counter2[p], 1, MPI_INT, proc, rank/*tag*/, comm, &send_requests.back());
 
     recv_requests.push_back(MPI_Request());
     MPI_Irecv(&counter[p], 1, MPI_INT, proc, proc, comm, &recv_requests.back());
   }
 
+  //fprintf(stdout,"[Rank: %d] Requests() Step 2 - before waitall\n",rank);
   MPI_Waitall(send_requests.size(), send_requests.data(), MPI_STATUSES_IGNORE); //not necessary(?)
   MPI_Waitall(recv_requests.size(), recv_requests.data(), MPI_STATUSES_IGNORE);
+  //fprintf(stdout,"[Rank: %d] Requests() Step 2 - after waitall\n",rank);
   send_requests.clear();
   recv_requests.clear();
 

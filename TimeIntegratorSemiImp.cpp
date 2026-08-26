@@ -223,8 +223,10 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
       Tmp1.AXPlusBY(0.0, 1.0, *Vturb, true); //Tmp = vturb (include ghost nodes)
 
 
+   //fprintf(stdout,"Before populate inactive ghosts\n");
    if(embed)
      inco.PopulateInactiveGhosts(V, id, Phi, EBDS.get()); //!< V gets updated 
+
 
     //TODO: KW Debug
     /*
