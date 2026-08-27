@@ -215,17 +215,18 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
   plin_solver.GetTolerances(&plin_rtol, &plin_abstol, &plin_div, &plin_maxIts);
   //enum LinearSolverConvergenceReason plin_convergence_reason;
 
+   if(embed){
+     Vec5D***  v = (Vec5D***)V.GetDataPointer();
+     inco.PopulateInactiveGhosts(v, id, Phi, EBDS.get()); //!< V gets updated 
+     V.RestoreDataPointerToLocalVector();
+    }
+
   for(iter = 0; iter < maxIter; iter++) {
 
     // Backup
     Tmp5.AXPlusBY(0.0, 1.0, V, true); //Tmp = V (include ghost nodes)
     if(Vturb)
       Tmp1.AXPlusBY(0.0, 1.0, *Vturb, true); //Tmp = vturb (include ghost nodes)
-
-
-   //fprintf(stdout,"Before populate inactive ghosts\n");
-   if(embed)
-     inco.PopulateInactiveGhosts(V, id, Phi, EBDS.get()); //!< V gets updated 
 
 
     //TODO: KW Debug
@@ -239,6 +240,7 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
     double*** vturb = Vturb ? Vturb->GetDataPointer() : NULL;
 
     ExtractVariableComponents(v, &VXstar, &VYstar, &VZstar, NULL);
+
 
     //-----------------------------------------------------
     // Step 1: Solve the momentum equations for u*, v*, w*
@@ -266,6 +268,9 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
       }
     }
 
+  //ER MOD
+   if(embed)
+     inco.PopulateInactiveGhosts(v, id, Phi, EBDS.get()); //!< V gets updated 
 
     // Solve the y-momentum equation
     if(global_mesh.y_glob.size()>1) {
@@ -289,6 +294,9 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
       }
     }
 
+  //ER MOD
+   if(embed)
+     inco.PopulateInactiveGhosts(v, id, Phi, EBDS.get()); //!< V gets updated 
 
     // Solve the z-momentum equation
     if(global_mesh.z_glob.size()>1) {
@@ -309,6 +317,9 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
       }
     }
 
+  //ER MOD
+   if(embed)
+     inco.PopulateInactiveGhosts(v, id, Phi, EBDS.get()); //!< V gets updated 
 
 
     //-----------------------------------------------------
@@ -358,6 +369,9 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
     //B.WriteToMatlabFile("PB.m", "PB");
     //Pprime.WriteToVTRFile("Pprime.vtr","Pprime");
 
+  //ER MOD
+   if(embed)
+     inco.PopulateInactiveGhosts(v, id, Phi, EBDS.get()); //!< V gets updated 
 
     //-----------------------------------------------------
     // Step 3: Update p, u, v, w, and compute relative error in velocity

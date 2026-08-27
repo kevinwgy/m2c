@@ -572,11 +572,11 @@ IncompressibleOperator::ApplyBoundaryConditions(SpaceVariable3D &V)
 //--------------------------------------------------------------------------
 
 void
-IncompressibleOperator::PopulateInactiveGhosts(SpaceVariable3D &V, double*** id,
+IncompressibleOperator::PopulateInactiveGhosts(Vec5D***  v, double*** id,
                                                [[maybe_unused]] vector<SpaceVariable3D*>& Phi,
                                                std::vector<std::unique_ptr<EmbeddedBoundaryDataSet> > *EBDS)
 {
-  InterpolateVelocityToCellCenters(V, V3);
+  InterpolateVelocityToCellCenters(v, V3);
 
   /*
   Vec3D*** v3 = (Vec3D***)V3.GetDataPointer();
@@ -596,7 +596,7 @@ IncompressibleOperator::PopulateInactiveGhosts(SpaceVariable3D &V, double*** id,
       fprintf(stdout,"v3[0][%d][%d] = (%e %e %e).\n", j, i, v3[0][j][i][0], v3[0][j][i][1], v3[0][j][i][2]);
   */
 
-  PopulateInactiveCellBoundaries(V3, id, V);
+  PopulateInactiveCellBoundaries(V3, id, v);
 
   
   /*
@@ -3928,15 +3928,15 @@ IncompressibleOperator::ApplyVelocityBoundaryConditionLocal3D(GhostPoint::Side s
 //--------------------------------------------------------------------------
 
 void
-IncompressibleOperator::InterpolateVelocityToCellCenters(SpaceVariable3D &V, SpaceVariable3D &Vout)
+IncompressibleOperator::InterpolateVelocityToCellCenters(Vec5D***  v, SpaceVariable3D &Vout)
 {
 
-  assert(V.NumDOF() == 5 && Vout.NumDOF() == 3);
+  //assert(v->NumDOF() == 5 && Vout.NumDOF() == 3);
 
   GlobalMeshInfo& global_mesh(spo.GetGlobalMeshInfo());
 
   //fill domain interior first
-  Vec5D*** v  = (Vec5D***)V.GetDataPointer();
+  //Vec5D*** v  = (Vec5D***)V.GetDataPointer();
   Vec3D*** v3 = (Vec3D***)Vout.GetDataPointer();
 
   for(int k=k0; k<kmax; k++)
@@ -3968,7 +3968,7 @@ IncompressibleOperator::InterpolateVelocityToCellCenters(SpaceVariable3D &V, Spa
     v3[k][j][i] = ApplyVelocityBoundaryConditionLocal3D(it->side, v3[k_im][j_im][i_im], flat_plate_wall);
   }
 
-  V.RestoreDataPointerToLocalVector();
+  //V.RestoreDataPointerToLocalVector();
   Vout.RestoreDataPointerAndInsert();
 } 
 
@@ -4034,12 +4034,12 @@ IncompressibleOperator::CopyAndInterpolateVelocityToCellCenters(SpaceVariable3D 
 
 void
 IncompressibleOperator::PopulateInactiveCellBoundaries(SpaceVariable3D &V3, double*** id,
-                                                       SpaceVariable3D &V)
+                                                       Vec5D***  v)
 {
   GlobalMeshInfo& global_mesh(spo.GetGlobalMeshInfo());
 
   Vec3D***  v3 = (Vec3D***)V3.GetDataPointer();
-  Vec5D***  v  = (Vec5D***)V.GetDataPointer();
+  //Vec5D***  v  = (Vec5D***)V.GetDataPointer();
 
   double cm, cp;
   for(int k=k0; k<kmax; k++)
@@ -4070,7 +4070,7 @@ IncompressibleOperator::PopulateInactiveCellBoundaries(SpaceVariable3D &V3, doub
       }
 
   V3.RestoreDataPointerToLocalVector();
-  V.RestoreDataPointerAndInsert();
+  //V.RestoreDataPointerAndInsert();
 }
 
 //--------------------------------------------------------------------------
