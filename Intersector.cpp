@@ -997,7 +997,8 @@ Intersector::FloodFillColors()
         if(in_colors[i] == 1) {
           print_warning("Warning: Embedded surface (%d elems) cannot separate Inlet/Farfield and Outlet.\n"
                         "         Treating both as Inlet/Farfield.\n", surface.elems.size());
-          old2new[i] = 1; //inlet_color
+          //old2new[i] = 1; //inlet_color
+          old2new[i] = 3; //outlet_color; TODO:TMP FIX!!!
         } else {
           print_warning("Warning: Embedded surface (%d elems) cannot separate Inlet2/Farfield2 and Outlet.\n"
                         "         Treating both as Inlet2/Farfield2.\n", surface.elems.size());
