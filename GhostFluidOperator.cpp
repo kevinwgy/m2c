@@ -523,8 +523,15 @@ update_image:
     print_warning(comm, "Unable to find valid images for %d ghost nodes. "
                   "Apply const. extrapolation.\n", total_remaining);
 
+    for(auto&& n : undetermined) {
+      ghosts_tag[n] = 0;
+      fprintf(stdout, "Ghost coord [%e,%e,%e] is undetermined\n",ghosts_xyz[n][0],ghosts_xyz[n][1],ghosts_xyz[n][2]);
+    }
+
+    /* ORIGINAL
     for(auto&& n : undetermined) 
       ghosts_tag[n] = 0;
+    */
   }
 
 }

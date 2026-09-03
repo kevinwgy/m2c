@@ -266,11 +266,13 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
           print("    * Solver of the x-momentum equation converged in %d iterations. Residual: %e -> %e.\n",
                 nLinIts, lin_rnorm.front(), lin_rnorm.back());
       }
+
+      //ER MOD
+      if(embed)
+        inco.PopulateInactiveGhosts(v, id, Phi, EBDS.get()); //!< V gets updated 
+
     }
 
-  //ER MOD
-   if(embed)
-     inco.PopulateInactiveGhosts(v, id, Phi, EBDS.get()); //!< V gets updated 
 
     // Solve the y-momentum equation
     if(global_mesh.y_glob.size()>1) {
@@ -292,11 +294,13 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
           print("    * Solver of the y-momentum equation converged in %d iterations. Residual: %e -> %e.\n",
                 nLinIts, lin_rnorm.front(), lin_rnorm.back());
       }
+
+      //ER MOD
+      if(embed)
+        inco.PopulateInactiveGhosts(v, id, Phi, EBDS.get()); //!< V gets updated 
+
     }
 
-  //ER MOD
-   if(embed)
-     inco.PopulateInactiveGhosts(v, id, Phi, EBDS.get()); //!< V gets updated 
 
     // Solve the z-momentum equation
     if(global_mesh.z_glob.size()>1) {
@@ -315,11 +319,13 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
           print("    * Solver of the z-momentum equation converged in %d iterations. Residual: %e -> %e.\n",
                 nLinIts, lin_rnorm.front(), lin_rnorm.back());
       }
+
+      //ER MOD
+      if(embed)
+        inco.PopulateInactiveGhosts(v, id, Phi, EBDS.get()); //!< V gets updated 
+
     }
 
-  //ER MOD
-   if(embed)
-     inco.PopulateInactiveGhosts(v, id, Phi, EBDS.get()); //!< V gets updated 
 
 
     //-----------------------------------------------------
@@ -369,9 +375,9 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
     //B.WriteToMatlabFile("PB.m", "PB");
     //Pprime.WriteToVTRFile("Pprime.vtr","Pprime");
 
-  //ER MOD
-   if(embed)
-     inco.PopulateInactiveGhosts(v, id, Phi, EBDS.get()); //!< V gets updated 
+    //ER MOD
+    if(embed)
+      inco.PopulateInactiveGhosts(v, id, Phi, EBDS.get()); //!< V gets updated 
 
     //-----------------------------------------------------
     // Step 3: Update p, u, v, w, and compute relative error in velocity
