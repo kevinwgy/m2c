@@ -578,23 +578,8 @@ IncompressibleOperator::PopulateInactiveGhosts(Vec5D***  v, double*** id,
 {
   InterpolateVelocityToCellCenters(v, V3);
 
-  /*
-  Vec3D*** v3 = (Vec3D***)V3.GetDataPointer();
-  
-  for(int j=2; j<=4; j++)
-    for(int i=3; i<=5; i++)
-      fprintf(stdout,"v3[0][%d][%d] = (%e %e %e).\n", j, i, v3[0][j][i][0], v3[0][j][i][1], v3[0][j][i][2]);
-
-  */
   assert(gfo);
   gfo->PopulateInactiveNodesForInco(V3, id, EBDS);
-
-  //fprintf(stdout,"I AM HERE.\n");
-  /*
-  for(int j=2; j<=4; j++)
-    for(int i=3; i<=5; i++)
-      fprintf(stdout,"v3[0][%d][%d] = (%e %e %e).\n", j, i, v3[0][j][i][0], v3[0][j][i][1], v3[0][j][i][2]);
-  */
 
   PopulateInactiveCellBoundaries(V3, id, v);
 
@@ -3931,6 +3916,7 @@ void
 IncompressibleOperator::InterpolateVelocityToCellCenters(Vec5D***  v, SpaceVariable3D &Vout)
 {
 
+  //ER MOD: commented out, but should be commented back in (albeit, needs to be modified since it will throw error when commented back in
   //assert(v->NumDOF() == 5 && Vout.NumDOF() == 3);
 
   GlobalMeshInfo& global_mesh(spo.GetGlobalMeshInfo());
@@ -4039,7 +4025,6 @@ IncompressibleOperator::PopulateInactiveCellBoundaries(SpaceVariable3D &V3, doub
   GlobalMeshInfo& global_mesh(spo.GetGlobalMeshInfo());
 
   Vec3D***  v3 = (Vec3D***)V3.GetDataPointer();
-  //Vec5D***  v  = (Vec5D***)V.GetDataPointer();
 
   double cm, cp;
   for(int k=k0; k<kmax; k++)
@@ -4049,9 +4034,10 @@ IncompressibleOperator::PopulateInactiveCellBoundaries(SpaceVariable3D &V3, doub
         if(id[k][j][i] != INACTIVE_MATERIAL_ID)
           continue;
 
-        //Density
+        //ER MOD: Density
         v[k][j][i][0] = iod.eqs.materials.dataMap[0]->incompModel.rho0;
-        //Velocity
+
+        // Velocity
         cm = global_mesh.GetDx(i-1);
         cp = global_mesh.GetDx(i);
         v[k][j][i][1] = i-1>=0 ? (cp*v3[k][j][i-1][0] + cm*v3[k][j][i][0])/(cm+cp) : v3[k][j][i][0];
@@ -4070,7 +4056,6 @@ IncompressibleOperator::PopulateInactiveCellBoundaries(SpaceVariable3D &V3, doub
       }
 
   V3.RestoreDataPointerToLocalVector();
-  //V.RestoreDataPointerAndInsert();
 }
 
 //--------------------------------------------------------------------------

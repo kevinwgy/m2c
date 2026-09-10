@@ -404,7 +404,7 @@ GhostFluidOperator::FindImagesForGhosts(vector<std::unique_ptr<EmbeddedBoundaryD
       continue;
     }
 
-    // if ghost is occluded (within user-specified interface thickness), apply const extrap
+    //KW MOD: if ghost is occluded (within user-specified interface thickness), apply const extrap
     bool occluded = false;
     for(auto&& data : *EBDS)
       if(data->occluded_ptr->find(ghosts_ijk[n]) != data->occluded_ptr->end() ||
@@ -515,7 +515,6 @@ update_image:
     int total_remaining = undetermined.size();
     MPI_Allreduce(MPI_IN_PLACE, &total_remaining, 1, MPI_INT, MPI_SUM, comm);
 
-    //KW: if(undetermined.empty())
     //ER MOD: to prevent deadlock when requesting image points that are in other subdomains
     if(total_remaining == 0)
       break; //Hurray

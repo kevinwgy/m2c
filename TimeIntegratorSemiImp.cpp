@@ -169,13 +169,6 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
   std::unique_ptr<vector<std::unique_ptr<EmbeddedBoundaryDataSet> > > EBDS
       = embed ? embed->GetPointerToEmbeddedBoundaryData() : nullptr;
 
-
-  //TODO:KW debug
-  /*
-  V.StoreMeshCoordinates(spo.GetMeshCoordinates());
-  V.WriteToVTRFile("V0.vtr", "V");
-  */
-  
   double*** id = ID.GetDataPointer();
 
   if(embed || Phi.size()>0) //otherwise, homo = 0 everywhere
@@ -228,13 +221,6 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
     if(Vturb)
       Tmp1.AXPlusBY(0.0, 1.0, *Vturb, true); //Tmp = vturb (include ghost nodes)
 
-
-    //TODO: KW Debug
-    /*
-    print("I am here!\n");
-    V.WriteToVTRFile("V.vtr", "V");
-    exit_mpi();
-    */
 
     Vec5D***      v = (Vec5D***)V.GetDataPointer();
     double*** vturb = Vturb ? Vturb->GetDataPointer() : NULL;
@@ -375,15 +361,15 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
     //B.WriteToMatlabFile("PB.m", "PB");
     //Pprime.WriteToVTRFile("Pprime.vtr","Pprime");
 
-    //ER MOD
-    if(embed)
-      inco.PopulateInactiveGhosts(v, id, Phi, EBDS.get()); //!< V gets updated 
-
     //-----------------------------------------------------
     // Step 3: Update p, u, v, w, and compute relative error in velocity
     //-----------------------------------------------------
     rel_err_prev = rel_err;
     rel_err = UpdateStates(v, Pprime, DX, DY, DZ, VXstar, VYstar, VZstar, alphaP); 
+
+    //ER MOD 
+    if(embed)
+      inco.PopulateInactiveGhosts(v, id, Phi, EBDS.get()); //!< V gets updated 
 
     V.RestoreDataPointerAndInsert();
     inco.ApplyBoundaryConditions(V);
