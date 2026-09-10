@@ -337,6 +337,11 @@ GhostFluidOperator::ProjectGhostsToInterface(vector<std::unique_ptr<EmbeddedBoun
     if(mysurf<0) {
       fprintf(stdout,"\033[0;31m*** Error: Projection of node (%d,%d,%d) on embedded "
                      "surface not calculated.\033[0m\n", g[0], g[1], g[2]);
+
+      ghosts_xyz[n] = global_mesh.GetXYZ(g);
+      fprintf(stdout,"Ghost cell coord. [%e,%e,%e]\n",ghosts_xyz[n][0],ghosts_xyz[n][1],ghosts_xyz[n][2]);
+
+
       exit(-1);
     }
 

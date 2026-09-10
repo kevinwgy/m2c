@@ -1122,7 +1122,7 @@ EmbeddedBoundaryOperator::TrackUpdatedSurfaces()
 {
   double max_dist = -DBL_MAX;
 
-  int phi_layers = 3;
+  int phi_layers = 4; //TODO: used to be 3
   for(int i=0; i<(int)intersector.size(); i++) {
 
     //avoid unncessary/repetitive work
