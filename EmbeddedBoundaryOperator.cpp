@@ -107,6 +107,13 @@ EmbeddedBoundaryOperator::EmbeddedBoundaryOperator(MPI_Comm &comm_, IoData &iod_
   print("- Activated the Embedded Boundary Method. Detected %d surface(s) (%d from concurrent program(s)).\n\n",
         surfaces.size(), nConcurrent); 
 
+  // make sure phi_layers > 0
+  if(iod.ebm.phi_layers <= 0) {
+    print_error("*** Error: Distance calculation bandwidth must be a positive integer. Found %d.\n",
+                iod.ebm.phi_layers);
+    exit_mpi();
+  }
+
   // set NULL to intersector pointers
   intersector.assign(surfaces.size(), NULL);
 
@@ -1072,7 +1079,8 @@ EmbeddedBoundaryOperator::ComputeForces(SpaceVariable3D &V, SpaceVariable3D &ID)
 double
 EmbeddedBoundaryOperator::TrackSurfaces(int phi_layers)
 {
-  assert(phi_layers>0);
+  if(phi_layers<=0) //typically, this means phi_layers is not specified when calling the function
+    phi_layers = iod.ebm.phi_layers;
 
   double max_dist = -DBL_MAX;
 
@@ -1122,7 +1130,6 @@ EmbeddedBoundaryOperator::TrackUpdatedSurfaces()
 {
   double max_dist = -DBL_MAX;
 
-  int phi_layers = 4; //TODO: used to be 3
   for(int i=0; i<(int)intersector.size(); i++) {
 
     //avoid unncessary/repetitive work
@@ -1183,12 +1190,13 @@ EmbeddedBoundaryOperator::TrackUpdatedSurfaces()
 
       if(!multi_intersector.empty())
         //in this case, no need to re-compute distance, but may need to rebuild scopeN
-        intersector[i]->BuildLayerNSubdomainScopeAndKDTree(phi_layers);
+        intersector[i]->BuildLayerNSubdomainScopeAndKDTree(iod.ebm.phi_layers);
 
       continue;
     }
     //"ComputeUnsignedDistance": first build scopN and KDTree.
-    double max_dist0 = intersector[i]->ComputeUnsignedDistance(phi_layers, modified[i] ? 1 : -1);
+    double max_dist0 = intersector[i]->ComputeUnsignedDistance(iod.ebm.phi_layers,
+                                                               modified[i] ? 1 : -1);
     if(max_dist0>max_dist)
       max_dist = max_dist0;
   }
@@ -1800,11 +1808,9 @@ EmbeddedBoundaryOperator::CalculateTractionAtPoint(Vec3D &p, Vec3D &normal, Vec5
 
   double avg_pressure;
   if(n_pressure==0) {
-    /*
     fprintf(stdout,"\033[0;35mWarning: No valid active nodes for interpolating pressure at "
                    "Gauss point (%e, %e, %e). Try increasing lofting height.\033[0m\n",
                    p[0], p[1], p[2]);
-    */
     avg_pressure = 0.0;
   } else
     avg_pressure = total_pressure/n_pressure;

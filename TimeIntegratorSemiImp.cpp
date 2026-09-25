@@ -208,11 +208,11 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
   plin_solver.GetTolerances(&plin_rtol, &plin_abstol, &plin_div, &plin_maxIts);
   //enum LinearSolverConvergenceReason plin_convergence_reason;
 
-   if(embed){
-     Vec5D***  v = (Vec5D***)V.GetDataPointer();
-     inco.PopulateInactiveGhosts(v, id, Phi, EBDS.get()); //!< V gets updated 
-     V.RestoreDataPointerToLocalVector();
-    }
+  if(embed){
+    Vec5D***  v = (Vec5D***)V.GetDataPointer();
+    inco.PopulateInactiveGhosts(v, id, Phi, EBDS.get()); //!< V gets updated 
+    V.RestoreDataPointerToLocalVector();
+  }
 
   for(iter = 0; iter < maxIter; iter++) {
 

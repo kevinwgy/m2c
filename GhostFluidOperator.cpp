@@ -295,6 +295,8 @@ GhostFluidOperator::ProjectGhostsToInterface(vector<std::unique_ptr<EmbeddedBoun
                                              vector<Vec3D> &images_xi, vector<Vec3D> &images_xyz,
                                              vector<int> &ghosts_tag)
 {
+  assert(EBDS);
+
   vector<double***> cpi;
   vector<vector<std::pair<Int3, ClosestPoint> > * > closest_points;
 
@@ -339,8 +341,8 @@ GhostFluidOperator::ProjectGhostsToInterface(vector<std::unique_ptr<EmbeddedBoun
                      "surface not calculated.\033[0m\n", g[0], g[1], g[2]);
 
       ghosts_xyz[n] = global_mesh.GetXYZ(g);
-      fprintf(stdout,"Ghost cell coord. [%e,%e,%e]\n",ghosts_xyz[n][0],ghosts_xyz[n][1],ghosts_xyz[n][2]);
-
+      fprintf(stdout,"\033[0;31m*** - Ghost cell coord. [%e,%e,%e].\033[0m\n",
+              ghosts_xyz[n][0],ghosts_xyz[n][1],ghosts_xyz[n][2]);
 
       exit(-1);
     }
@@ -524,18 +526,14 @@ update_image:
   MPI_Allreduce(MPI_IN_PLACE, &total_remaining, 1, MPI_INT, MPI_SUM, comm);
   
   if(total_remaining>0) {
-    print_warning(comm, "Unable to find valid images for %d ghost nodes. "
+    print_warning(comm, "Warning: Unable to find valid images for %d ghost nodes. "
                   "Apply const. extrapolation.\n", total_remaining);
 
     for(auto&& n : undetermined) {
       ghosts_tag[n] = 0;
-      fprintf(stdout, "Ghost coord [%e,%e,%e] is undetermined\n",ghosts_xyz[n][0],ghosts_xyz[n][1],ghosts_xyz[n][2]);
+      fprintf(stdout, "  - Ghost coord [%e,%e,%e] is undetermined\n",
+              ghosts_xyz[n][0],ghosts_xyz[n][1],ghosts_xyz[n][2]);
     }
-
-    /* ORIGINAL
-    for(auto&& n : undetermined) 
-      ghosts_tag[n] = 0;
-    */
   }
 
 }
@@ -680,7 +678,8 @@ GhostFluidOperator::PopulateInactiveNodesForInco(SpaceVariable3D &V3, double*** 
 
 //-------------------------------------------------------------
 Vec3D
-GhostFluidOperator::ComputeBoundaryPoint(const double (&cp_xi)[3], vector<Vec3D> &X, Int3& tnodes,Vec3D gnode_coords,double half_thickness)
+GhostFluidOperator::ComputeBoundaryPoint(const double (&cp_xi)[3], vector<Vec3D> &X, Int3& tnodes,
+                                         Vec3D gnode_coords,double half_thickness)
 {
 
   //Step 1: determine dist. vector

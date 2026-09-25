@@ -41,7 +41,7 @@ class SpaceOperator
   ExactRiemannSolverBase &riemann;
 
   //! Mesh info
-  //SpaceVariable3D coordinates;
+  SpaceVariable3D coordinates;
   SpaceVariable3D delta_xyz;
   SpaceVariable3D volume; //!< volume of control volumes
   
@@ -93,8 +93,6 @@ class SpaceOperator
 
 
 public:
-
-  SpaceVariable3D coordinates; //TODO: leaving public for now
 
   SpaceOperator(MPI_Comm &comm_, DataManagers3D &dm_all_, IoData &iod_,
                 vector<VarFcnBase*> &varFcn_, FluxFcnBase &fluxFcn_,

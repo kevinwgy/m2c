@@ -3916,13 +3916,11 @@ void
 IncompressibleOperator::InterpolateVelocityToCellCenters(Vec5D***  v, SpaceVariable3D &Vout)
 {
 
-  //ER MOD: commented out, but should be commented back in (albeit, needs to be modified since it will throw error when commented back in
-  //assert(v->NumDOF() == 5 && Vout.NumDOF() == 3);
+  assert(Vout.NumDOF() == 3);
 
   GlobalMeshInfo& global_mesh(spo.GetGlobalMeshInfo());
 
   //fill domain interior first
-  //Vec5D*** v  = (Vec5D***)V.GetDataPointer();
   Vec3D*** v3 = (Vec3D***)Vout.GetDataPointer();
 
   for(int k=k0; k<kmax; k++)
@@ -3954,7 +3952,6 @@ IncompressibleOperator::InterpolateVelocityToCellCenters(Vec5D***  v, SpaceVaria
     v3[k][j][i] = ApplyVelocityBoundaryConditionLocal3D(it->side, v3[k_im][j_im][i_im], flat_plate_wall);
   }
 
-  //V.RestoreDataPointerToLocalVector();
   Vout.RestoreDataPointerAndInsert();
 } 
 
