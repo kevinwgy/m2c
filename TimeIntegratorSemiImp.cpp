@@ -169,7 +169,6 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
   std::unique_ptr<vector<std::unique_ptr<EmbeddedBoundaryDataSet> > > EBDS
       = embed ? embed->GetPointerToEmbeddedBoundaryData() : nullptr;
 
-  
   double*** id = ID.GetDataPointer();
 
   if(embed || Phi.size()>0) //otherwise, homo = 0 everywhere
@@ -209,6 +208,12 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
   plin_solver.GetTolerances(&plin_rtol, &plin_abstol, &plin_div, &plin_maxIts);
   //enum LinearSolverConvergenceReason plin_convergence_reason;
 
+  if(embed){
+    Vec5D***  v = (Vec5D***)V.GetDataPointer();
+    inco.PopulateInactiveGhosts(v, id, Phi, EBDS.get()); //!< V gets updated 
+    V.RestoreDataPointerToLocalVector();
+  }
+
   for(iter = 0; iter < maxIter; iter++) {
 
     // Backup
@@ -217,14 +222,11 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
       Tmp1.AXPlusBY(0.0, 1.0, *Vturb, true); //Tmp = vturb (include ghost nodes)
 
 
-   if(embed)
-     inco.PopulateInactiveGhosts(V, ID, Phi, EBDS.get()); //!< V gets updated 
-
-
     Vec5D***      v = (Vec5D***)V.GetDataPointer();
     double*** vturb = Vturb ? Vturb->GetDataPointer() : NULL;
 
     ExtractVariableComponents(v, &VXstar, &VYstar, &VZstar, NULL);
+
 
     //-----------------------------------------------------
     // Step 1: Solve the momentum equations for u*, v*, w*
@@ -250,6 +252,11 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
           print("    * Solver of the x-momentum equation converged in %d iterations. Residual: %e -> %e.\n",
                 nLinIts, lin_rnorm.front(), lin_rnorm.back());
       }
+
+      //ER MOD
+      if(embed)
+        inco.PopulateInactiveGhosts(v, id, Phi, EBDS.get()); //!< V gets updated 
+
     }
 
 
@@ -273,6 +280,11 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
           print("    * Solver of the y-momentum equation converged in %d iterations. Residual: %e -> %e.\n",
                 nLinIts, lin_rnorm.front(), lin_rnorm.back());
       }
+
+      //ER MOD
+      if(embed)
+        inco.PopulateInactiveGhosts(v, id, Phi, EBDS.get()); //!< V gets updated 
+
     }
 
 
@@ -293,6 +305,11 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
           print("    * Solver of the z-momentum equation converged in %d iterations. Residual: %e -> %e.\n",
                 nLinIts, lin_rnorm.front(), lin_rnorm.back());
       }
+
+      //ER MOD
+      if(embed)
+        inco.PopulateInactiveGhosts(v, id, Phi, EBDS.get()); //!< V gets updated 
+
     }
 
 
@@ -344,12 +361,15 @@ TimeIntegratorSIMPLE::AdvanceOneTimeStep(SpaceVariable3D &V, SpaceVariable3D &ID
     //B.WriteToMatlabFile("PB.m", "PB");
     //Pprime.WriteToVTRFile("Pprime.vtr","Pprime");
 
-
     //-----------------------------------------------------
     // Step 3: Update p, u, v, w, and compute relative error in velocity
     //-----------------------------------------------------
     rel_err_prev = rel_err;
     rel_err = UpdateStates(v, Pprime, DX, DY, DZ, VXstar, VYstar, VZstar, alphaP); 
+
+    //ER MOD 
+    if(embed)
+      inco.PopulateInactiveGhosts(v, id, Phi, EBDS.get()); //!< V gets updated 
 
     V.RestoreDataPointerAndInsert();
     inco.ApplyBoundaryConditions(V);

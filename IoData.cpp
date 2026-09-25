@@ -3595,13 +3595,14 @@ EmbeddedBoundaryMethodData::EmbeddedBoundaryMethodData()
 {
   riemann_normal = MESH;
   recon = CONSTANT;
+  phi_layers = 3;
 }
 
 //------------------------------------------------------------------------------
 
 void EmbeddedBoundaryMethodData::setup(const char *name, ClassAssigner *father)
 {
-  ClassAssigner *ca = new ClassAssigner(name, 3, father);
+  ClassAssigner *ca = new ClassAssigner(name, 4, father);
 
   embed_surfaces.setup("EmbeddedSurfaces");
 
@@ -3614,6 +3615,9 @@ void EmbeddedBoundaryMethodData::setup(const char *name, ClassAssigner *father)
     (ca, "ReconstructionAtInterface", this,
      reinterpret_cast<int EmbeddedBoundaryMethodData::*>(&EmbeddedBoundaryMethodData::recon),
      2, "Constant", 0, "Linear", 1);
+
+  new ClassInt<EmbeddedBoundaryMethodData>
+    (ca, "DistanceCalculationBandwidth", this, &EmbeddedBoundaryMethodData::phi_layers);
 }
 
 //------------------------------------------------------------------------------

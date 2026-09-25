@@ -1752,6 +1752,9 @@ struct EmbeddedBoundaryMethodData {
 
   enum ReconstructionAtInterface {CONSTANT = 0, LINEAR = 1} recon;
 
+  //! # layers of fluid nodes/cells where ``shortest distance'' is calculated
+  int phi_layers;
+
   EmbeddedBoundaryMethodData();
   ~EmbeddedBoundaryMethodData() {}
 

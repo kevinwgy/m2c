@@ -890,7 +890,7 @@ Intersector::FloodFillColors()
   int nColors = floodfiller.FillBasedOnEdgeObstructions(XForward, -1/*xf==-1 means no intersection*/, occluded, Color);
 
   // ----------------------------------------------------------------
-  // Now we need to convert the color map to what we want: 0~occluded, 1, 2,...: regions connected to Dirichlet
+  // Now we need to convert the color map to what we want: 0~occluded, 1, 2: regions connected to Dirichlet
   // boundaries (inlet/inlet2/farfield). 1=inlet, 2=inlet2/farfield, 3=outlet. -1,-2,...: inside enclosures
   // ----------------------------------------------------------------
   double*** color = Color.GetDataPointer();
@@ -993,14 +993,14 @@ Intersector::FloodFillColors()
   }
   for(int i=0; i<(int)out_colors.size(); i++) {
     if(out_colors[i] == 1) {
-      if(old2new.find(i) != old2new.end() && verbose>=1) {
+      if(old2new.find(i) != old2new.end()) { //TODO (KW-2026): Is this necessary??
         if(in_colors[i] == 1) {
-          print_warning("Warning: Embedded surface (%d elems) cannot separate Inlet/Farfield and Outlet.\n"
-                        "         Treating both as Inlet/Farfield.\n", surface.elems.size());
+          //print_warning("Warning: Embedded surface (%d elems) cannot separate Inlet/Farfield and Outlet.\n"
+          //              "         Treating both as Inlet/Farfield.\n", surface.elems.size());
           old2new[i] = 1; //inlet_color
         } else {
-          print_warning("Warning: Embedded surface (%d elems) cannot separate Inlet2/Farfield2 and Outlet.\n"
-                        "         Treating both as Inlet2/Farfield2.\n", surface.elems.size());
+          //print_warning("Warning: Embedded surface (%d elems) cannot separate Inlet2/Farfield2 and Outlet.\n"
+          //              "         Treating both as Inlet2/Farfield2.\n", surface.elems.size());
           old2new[i] = 2; //inlet2_color
         }
       } else

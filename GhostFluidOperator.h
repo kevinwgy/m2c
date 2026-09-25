@@ -65,7 +65,7 @@ public:
                                     std::vector<std::unique_ptr<EmbeddedBoundaryDataSet> > *EBDS,
                                     SpaceVariable3D &Vgf);
 
-  int PopulateInactiveNodesForInco(SpaceVariable3D &V3, SpaceVariable3D &ID,
+  int PopulateInactiveNodesForInco(SpaceVariable3D &V3, double*** id,
                                    std::vector<std::unique_ptr<EmbeddedBoundaryDataSet> > *EBDS);
 
 private:
@@ -81,9 +81,13 @@ private:
                                 std::vector<int> &ghosts_tag);
 
   //! Find a *valid* image for each ghost node. "ghosts_tag" is completed. Some images are changed.
-  void FindImagesForGhosts(double*** id, std::vector<Vec3D> &ghosts_xyz,
+  void FindImagesForGhosts(std::vector<std::unique_ptr<EmbeddedBoundaryDataSet> > *EBDS,
+                           double*** id, std::vector<Vec3D> &ghosts_xyz,
                            std::vector<Int3> &images_ijk, std::vector<Vec3D> &images_xi,
                            std::vector<Vec3D> &images_xyz, std::vector<int> &ghosts_tag);
+
+  //! Compute boundary point on thicknend surface
+  Vec3D ComputeBoundaryPoint(const double (&cp_xi)[3], vector<Vec3D> &X, Int3& tnodes, Vec3D gnode_coords, double half_thickness);
 
 };
 

@@ -96,7 +96,7 @@ GhostFluidOperator::PopulateInactiveNodesForVisco(SpaceVariable3D &V,
   // Step 3: Find a usable image for each ghost node, starting w/ the one found above
   //         Determine "ghosts_tag"
   // ----------------------------------------------------------------------------
-  FindImagesForGhosts(id, ghosts_xyz, images_ijk, images_xi, images_xyz, ghosts_tag);
+  FindImagesForGhosts(EBDS, id, ghosts_xyz, images_ijk, images_xi, images_xyz, ghosts_tag);
 
 
   // ----------------------------------------------------------------------------
@@ -141,6 +141,7 @@ GhostFluidOperator::PopulateInactiveNodesForVisco(SpaceVariable3D &V,
 
   neicomm.Request((double***)vel, 3, neighbor_requests, neighbor_received, 0);
   assert(neighbor_received.size() == 3*neighbor_requests.size());
+
 
   // 4.2: Populate ghost nodes
   EmbeddedBoundaryFormula formula(EmbeddedBoundaryFormula::LINEAR_EXTRAPOLATION);
@@ -294,6 +295,8 @@ GhostFluidOperator::ProjectGhostsToInterface(vector<std::unique_ptr<EmbeddedBoun
                                              vector<Vec3D> &images_xi, vector<Vec3D> &images_xyz,
                                              vector<int> &ghosts_tag)
 {
+  assert(EBDS);
+
   vector<double***> cpi;
   vector<vector<std::pair<Int3, ClosestPoint> > * > closest_points;
 
@@ -336,6 +339,11 @@ GhostFluidOperator::ProjectGhostsToInterface(vector<std::unique_ptr<EmbeddedBoun
     if(mysurf<0) {
       fprintf(stdout,"\033[0;31m*** Error: Projection of node (%d,%d,%d) on embedded "
                      "surface not calculated.\033[0m\n", g[0], g[1], g[2]);
+
+      ghosts_xyz[n] = global_mesh.GetXYZ(g);
+      fprintf(stdout,"\033[0;31m*** - Ghost cell coord. [%e,%e,%e].\033[0m\n",
+              ghosts_xyz[n][0],ghosts_xyz[n][1],ghosts_xyz[n][2]);
+
       exit(-1);
     }
 
@@ -378,7 +386,8 @@ GhostFluidOperator::ProjectGhostsToInterface(vector<std::unique_ptr<EmbeddedBoun
 //-------------------------------------------------------------
 
 void
-GhostFluidOperator::FindImagesForGhosts(double*** id, vector<Vec3D> &ghosts_xyz,
+GhostFluidOperator::FindImagesForGhosts(vector<std::unique_ptr<EmbeddedBoundaryDataSet> > *EBDS,
+                                        double*** id, vector<Vec3D> &ghosts_xyz,
                                         vector<Int3> &images_ijk, vector<Vec3D> &images_xi,
                                         vector<Vec3D> &images_xyz, vector<int> &ghosts_tag)
 {
@@ -390,13 +399,31 @@ GhostFluidOperator::FindImagesForGhosts(double*** id, vector<Vec3D> &ghosts_xyz,
   // Put the undertermined ghosts in a set. Clear this set gradually.
   std::set<int> undetermined;
   for(int n=0; n<(int)ghosts_ijk.size(); n++) {
+
     // if dist from ghost to interface <5% of element size, apply const extrap
-    if((images_xyz[n]-ghosts_xyz[n]).norm() < 0.1*global_mesh.GetMinDXYZ(ghosts_ijk[n])) 
+    if((images_xyz[n]-ghosts_xyz[n]).norm() < 0.1*global_mesh.GetMinDXYZ(ghosts_ijk[n])) {
       ghosts_tag[n] = 0;
-    else if(ghosts_tag[n]<0)
+      continue;
+    }
+
+    //KW MOD: if ghost is occluded (within user-specified interface thickness), apply const extrap
+    bool occluded = false;
+    for(auto&& data : *EBDS)
+      if(data->occluded_ptr->find(ghosts_ijk[n]) != data->occluded_ptr->end() ||
+         data->imposed_occluded_ptr->find(ghosts_ijk[n]) != data->imposed_occluded_ptr->end()) {
+        occluded = true;
+        break;
+      }
+    if(occluded) {
+      ghosts_tag[n] = 0;
+      continue;
+    }
+
+    if(ghosts_tag[n]<0)
       undetermined.insert(n);
   }
  
+
   // Run five iterations
   for(int iter=0; iter<5; iter++) {
 
@@ -486,7 +513,12 @@ update_image:
     for(auto&& n : found)
       assert(undetermined.erase(n)); //"erase" must return 1, i.e. "n" is found from undetermined
 
-    if(undetermined.empty())
+    // find total remaining 
+    int total_remaining = undetermined.size();
+    MPI_Allreduce(MPI_IN_PLACE, &total_remaining, 1, MPI_INT, MPI_SUM, comm);
+
+    //ER MOD: to prevent deadlock when requesting image points that are in other subdomains
+    if(total_remaining == 0)
       break; //Hurray
   }
 
@@ -494,11 +526,14 @@ update_image:
   MPI_Allreduce(MPI_IN_PLACE, &total_remaining, 1, MPI_INT, MPI_SUM, comm);
   
   if(total_remaining>0) {
-    print_warning(comm, "Unable to find valid images for %d ghost nodes. "
+    print_warning(comm, "Warning: Unable to find valid images for %d ghost nodes. "
                   "Apply const. extrapolation.\n", total_remaining);
 
-    for(auto&& n : undetermined) 
+    for(auto&& n : undetermined) {
       ghosts_tag[n] = 0;
+      fprintf(stdout, "  - Ghost coord [%e,%e,%e] is undetermined\n",
+              ghosts_xyz[n][0],ghosts_xyz[n][1],ghosts_xyz[n][2]);
+    }
   }
 
 }
@@ -506,14 +541,13 @@ update_image:
 //-------------------------------------------------------------
 
 int
-GhostFluidOperator::PopulateInactiveNodesForInco(SpaceVariable3D &V3, SpaceVariable3D &ID,
+GhostFluidOperator::PopulateInactiveNodesForInco(SpaceVariable3D &V3, double*** id,
                         std::vector<std::unique_ptr<EmbeddedBoundaryDataSet> > *EBDS)
 {
   assert(EBDS && EBDS->size()>0);
   assert(neicomm.GetCustomNeighborsLayer()>0 ||
          neicomm.GetCustomNeighborsDist()>0.0); //make sure custom neighbor list is built
 
-  double*** id = ID.GetDataPointer();
 
   // ----------------------------------------------------------------------------
   // Step 1: Identify ghost nodes inside the subdomain that need to be populated
@@ -521,7 +555,6 @@ GhostFluidOperator::PopulateInactiveNodesForInco(SpaceVariable3D &V3, SpaceVaria
   int number_of_ghosts = TagInactiveNodes(id, 2); //2 layers; Tag and ghosts_ijk get computed 
 
   if(number_of_ghosts==0) {
-    ID.RestoreDataPointerToLocalVector();
     return 0;
   }
 
@@ -547,7 +580,7 @@ GhostFluidOperator::PopulateInactiveNodesForInco(SpaceVariable3D &V3, SpaceVaria
   // Step 3: Find a usable image for each ghost node, starting w/ the one found above
   //         Determine "ghosts_tag"
   // ----------------------------------------------------------------------------
-  FindImagesForGhosts(id, ghosts_xyz, images_ijk, images_xi, images_xyz, ghosts_tag);
+  FindImagesForGhosts(EBDS, id, ghosts_xyz, images_ijk, images_xi, images_xyz, ghosts_tag);
 
 
   // ----------------------------------------------------------------------------
@@ -640,11 +673,38 @@ GhostFluidOperator::PopulateInactiveNodesForInco(SpaceVariable3D &V3, SpaceVaria
 
   V3.RestoreDataPointerAndInsert();
 
-  ID.RestoreDataPointerToLocalVector();
-
   return number_of_ghosts;
 }
 
+//-------------------------------------------------------------
+Vec3D
+GhostFluidOperator::ComputeBoundaryPoint(const double (&cp_xi)[3], vector<Vec3D> &X, Int3& tnodes,
+                                         Vec3D gnode_coords,double half_thickness)
+{
+
+  //Step 1: determine dist. vector
+  Vec3D nothick_boundpt = cp_xi[0]*X[tnodes[0]] + cp_xi[1]*X[tnodes[1]]
+               + cp_xi[2]*X[tnodes[2]]; //pt. on actual boundary (non-thickened)
+  Vec3D dhat = gnode_coords - nothick_boundpt; //actual bound. pt. is center
+
+  //Step 2: find boundary point on thickened surface
+  Vec3D boundpt = nothick_boundpt;
+  double tol = 1.0e-5 * half_thickness;
+
+  //x coord.
+  if (abs(dhat[0]) > tol)
+    boundpt.v[0] = (dhat.v[0] > 0) ? nothick_boundpt.v[0] + half_thickness : nothick_boundpt.v[0] - half_thickness;
+
+  //y coord.
+  if (abs(dhat[1]) > tol)
+    boundpt.v[1] = (dhat.v[1] > 0) ? nothick_boundpt.v[1] + half_thickness : nothick_boundpt.v[1] - half_thickness;
+
+  //z coord.
+  if (abs(dhat[2]) > tol)
+    boundpt.v[2] = (dhat.v[2] > 0) ? nothick_boundpt.v[2] + half_thickness : nothick_boundpt.v[2] - half_thickness;
+
+  return boundpt;
+}
 //-------------------------------------------------------------
 
 int
