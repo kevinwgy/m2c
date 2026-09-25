@@ -1808,9 +1808,10 @@ EmbeddedBoundaryOperator::CalculateTractionAtPoint(Vec3D &p, Vec3D &normal, Vec5
 
   double avg_pressure;
   if(n_pressure==0) {
-    fprintf(stdout,"\033[0;35mWarning: No valid active nodes for interpolating pressure at "
-                   "Gauss point (%e, %e, %e). Try increasing lofting height.\033[0m\n",
-                   p[0], p[1], p[2]);
+    if(verbose>=1)
+      fprintf(stdout,"\033[0;35mWarning: No valid active nodes for interpolating pressure at "
+                     "Gauss point (%e, %e, %e). Try increasing lofting height.\033[0m\n",
+                     p[0], p[1], p[2]);
     avg_pressure = 0.0;
   } else
     avg_pressure = total_pressure/n_pressure;
