@@ -248,6 +248,7 @@ private:
 //------------------------------------------------------------------------------
 //------------------------------------------------------------------------------
 
+inline
 VarFcnMGExt::VarFcnMGExt(MaterialModelData &data) : VarFcnBase(data)
 {
 
@@ -312,6 +313,7 @@ VarFcnMGExt::VarFcnMGExt(MaterialModelData &data) : VarFcnBase(data)
 
 //------------------------------------------------------------------------------
 
+inline
 void VarFcnMGExt::SetupTrInterpolation()
 {
   //Tr_spline = NULL;
@@ -350,6 +352,7 @@ void VarFcnMGExt::SetupTrInterpolation()
 
 //------------------------------------------------------------------------------
 
+inline
 double VarFcnMGExt::GetDensity(double p, double e)
 {
 
@@ -448,6 +451,7 @@ double VarFcnMGExt::GetDensity(double p, double e)
 
 //------------------------------------------------------------------------------
 
+inline
 double VarFcnMGExt::GetTemperature(double rho, double e)
 {
   if(Tlaw == SIMPLIFIED_CV)
@@ -465,6 +469,7 @@ double VarFcnMGExt::GetTemperature(double rho, double e)
 
 //------------------------------------------------------------------------------
 
+inline
 double VarFcnMGExt::GetInternalEnergyPerUnitMassFromTemperature(double rho, double T) 
 {
   if(Tlaw == SIMPLIFIED_CV)

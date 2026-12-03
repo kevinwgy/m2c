@@ -82,6 +82,7 @@ protected:
 //------------------------------------------------------------------------------
 //------------------------------------------------------------------------------
 
+inline
 VarFcnJWL::VarFcnJWL(MaterialModelData &data) : VarFcnBase(data) {
 
   if(data.eos != MaterialModelData::JWL){
@@ -107,7 +108,8 @@ VarFcnJWL::VarFcnJWL(MaterialModelData &data) : VarFcnBase(data) {
 
 //------------------------------------------------------------------------------
 
-double VarFcnJWL::GetDensity(double p, double e) 
+inline double
+VarFcnJWL::GetDensity(double p, double e) 
 {
 
   DensityEquation equation(p, e, omega*e, A1, A2, R1rho0, R2rho0, 
@@ -132,7 +134,8 @@ double VarFcnJWL::GetDensity(double p, double e)
 
 //------------------------------------------------------------------------------
 
-double VarFcnJWL::GetDpdrho(double rho, double e) 
+inline double
+VarFcnJWL::GetDpdrho(double rho, double e) 
 {
   return  omega*e 
         + A1*(-omega_over_R1rho0 + R1rho0/(rho*rho) - omega_over_R1rho0*R1rho0/rho)*exp(-R1rho0/rho)

@@ -227,6 +227,7 @@ protected:
 //---------------------------------------------------------------------
 //---------------------------------------------------------------------
 //! Constructor
+inline
 VarFcnANEOSEx1::VarFcnANEOSEx1(MaterialModelData &data) : VarFcnANEOSBase(data)
 {
 
@@ -269,6 +270,7 @@ VarFcnANEOSEx1::VarFcnANEOSEx1(MaterialModelData &data) : VarFcnANEOSBase(data)
 
 //---------------------------------------------------------------------
 //! Destructor
+inline
 VarFcnANEOSEx1::~VarFcnANEOSEx1()
 {
   if(spline_Li2) delete spline_Li2;
@@ -278,7 +280,7 @@ VarFcnANEOSEx1::~VarFcnANEOSEx1()
 
 //---------------------------------------------------------------------
 //! Compute pressure: p = rho*rho*(\partial F(rho,T))/(\partial rho)
-double 
+inline double 
 VarFcnANEOSEx1::GetPressure(double rho, double e) 
 {
   double T = GetTemperature(rho, e);
@@ -288,7 +290,7 @@ VarFcnANEOSEx1::GetPressure(double rho, double e)
 
 //---------------------------------------------------------------------
 //! Compute e from rho and p
-double
+inline double
 VarFcnANEOSEx1::GetInternalEnergyPerUnitMass(double rho, double p)
 {
 
@@ -344,7 +346,7 @@ VarFcnANEOSEx1::GetInternalEnergyPerUnitMass(double rho, double p)
 
 //---------------------------------------------------------------------
 //! Calculates rho from p and e
-double
+inline double
 VarFcnANEOSEx1::GetDensity(double p, double e) 
 {
 
@@ -362,7 +364,7 @@ VarFcnANEOSEx1::GetDensity(double p, double e)
 
 //---------------------------------------------------------------------
 //! Temperature law, defined naturally by the EOS. (ANEOS is a complete EOS.)
-double
+inline double
 VarFcnANEOSEx1::GetTemperature(double rho, double e)
 {
   
@@ -432,7 +434,7 @@ VarFcnANEOSEx1::GetTemperature(double rho, double e)
 
 //---------------------------------------------------------------------
 //! Computes e from rho and T
-double
+inline double
 VarFcnANEOSEx1::GetInternalEnergyPerUnitMassFromTemperature(double rho, double T)
 {
 
@@ -454,7 +456,7 @@ VarFcnANEOSEx1::GetInternalEnergyPerUnitMassFromTemperature(double rho, double T
 
 //---------------------------------------------------------------------
 //! Computes e from rho and h
-double
+inline double
 VarFcnANEOSEx1::GetInternalEnergyPerUnitMassFromEnthalpy(double rho, double h)
 {
 
@@ -499,7 +501,7 @@ VarFcnANEOSEx1::GetInternalEnergyPerUnitMassFromEnthalpy(double rho, double h)
 
 //---------------------------------------------------------------------
 //! evaluate Debye function D(x) on the fly
-double 
+inline double 
 VarFcnANEOSEx1::EvaluateDebyeFunctionOnTheFly(double x) 
 {
   assert(x>0.0); 
@@ -513,7 +515,7 @@ VarFcnANEOSEx1::EvaluateDebyeFunctionOnTheFly(double x)
 
 //---------------------------------------------------------------------
 //! evaluate Debye function D(x) by spline interpolation
-double
+inline double
 VarFcnANEOSEx1::EvaluateDebyeFunctionByInterpolation(double x) 
 {
   assert(x>0.0); 
@@ -526,7 +528,7 @@ VarFcnANEOSEx1::EvaluateDebyeFunctionByInterpolation(double x)
 
 //---------------------------------------------------------------------
 //! build spline interpolation for Debye function D(x)
-void 
+inline void 
 VarFcnANEOSEx1::InitializeInterpolationForDebyeFunction(double expmx_min, double expmx_max, 
                                                         int sample_size)
 {

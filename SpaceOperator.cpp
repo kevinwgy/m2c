@@ -1690,7 +1690,8 @@ void SpaceOperator::ComputeAdvectionFluxes(SpaceVariable3D &V, SpaceVariable3D &
                   }
                 }
               }
-            } else { // This should only occur when embedded surface has an issue (skip)
+            } else {
+              // This should only occur when embedded surface has an issue, e.g., imposed_occluded (skip)
               localflux1 = 0.0;
               localflux2 = 0.0;
             }

@@ -6,6 +6,7 @@
 #include <TriangulatedSurface.h>
 #include <map>
 #include <cassert>
+#include <Utils.h>
 using std::set;
 using std::vector;
 using std::map;
@@ -296,6 +297,53 @@ TriangulatedSurface::CheckSurfaceClosedness()
 
   return edges.empty();
 }
+
+//----------------------------------------------------
+
+void
+TriangulatedSurface::WriteSurfaceToFile(const char *filename, const char *nodes_name, const char *elems_name)
+{
+  //only MPI Rank 0 will work on the file
+  FILE* myfile = nullptr;
+  print_fopen(myfile, filename);
+
+  print(myfile, "Nodes %s\n", nodes_name);
+  for(unsigned int i=0; i<X.size(); i++)
+    print(myfile, "%8u  %.8e  %.8e  %.8e\n", i+1, X[i][0], X[i][1], X[i][2]);
+  
+  print(myfile, "Elements %s using %s\n", elems_name, nodes_name); 
+  for(unsigned int i=0; i<elems.size(); i++)
+    print(myfile, "%8u  4  %8d  %8d  %8d\n", i+1, elems[i][0]+1, elems[i][1]+1, elems[i][2]+1);
+
+  print_fclose(myfile);
+}
+
+//----------------------------------------------------
+
+void
+TriangulatedSurface::WriteSelectedElementsToFile(vector<int>& elem_tags, const char *filename,
+                                                 const char *nodes_name, const char *elems_name)
+{
+  //only MPI Rank 0 will work on the file
+  FILE* myfile = nullptr;
+  print_fopen(myfile, filename);
+
+  print(myfile, "Nodes %s\n", nodes_name);
+  for(unsigned int i=0; i<X.size(); i++)
+    print(myfile, "%8u  %.8e  %.8e  %.8e\n", i+1, X[i][0], X[i][1], X[i][2]);
+  
+  print(myfile, "Elements %s using %s\n", elems_name, nodes_name); 
+  for(unsigned int i=0; i<elems.size(); i++) {
+    if(std::find(elem_tags.begin(), elem_tags.end(), elemtag[i]) == elem_tags.end())
+      continue; //skip this element
+    print(myfile, "%8u  4  %8d  %8d  %8d\n", i+1, elems[i][0]+1, elems[i][1]+1, elems[i][2]+1);
+  }
+
+  print_fclose(myfile);
+}
+
+//----------------------------------------------------
+
 
 //----------------------------------------------------
 

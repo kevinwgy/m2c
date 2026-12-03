@@ -101,6 +101,7 @@ public:
 //------------------------------------------------------------------------------
 //------------------------------------------------------------------------------
 
+inline
 VarFcnMG::VarFcnMG(MaterialModelData &data) : VarFcnBase(data) {
 
   if(data.eos != MaterialModelData::MIE_GRUNEISEN){
@@ -139,7 +140,8 @@ VarFcnMG::VarFcnMG(MaterialModelData &data) : VarFcnBase(data) {
 
 //------------------------------------------------------------------------------
 
-double VarFcnMG::GetDensity(double p, double e) {
+inline double
+VarFcnMG::GetDensity(double p, double e) {
 
   //solving a quadratic equation a*eta^2 + b*eta + c = 0 for eta ==> rho = rho0/(1-eta)
   double c = p - Gamma0_rho0*(e - e0);
@@ -179,7 +181,8 @@ double VarFcnMG::GetDensity(double p, double e) {
 
 //------------------------------------------------------------------------------
 
-double VarFcnMG::GetTemperature(double rho, double e) {
+inline double
+VarFcnMG::GetTemperature(double rho, double e) {
 
   if(use_cp) {
     double p = GetPressure(rho, e);
@@ -190,7 +193,8 @@ double VarFcnMG::GetTemperature(double rho, double e) {
 
 //------------------------------------------------------------------------------
 
-double VarFcnMG::GetInternalEnergyPerUnitMassFromTemperature(double rho, double T) 
+inline double
+VarFcnMG::GetInternalEnergyPerUnitMassFromTemperature(double rho, double T) 
 {
   if(use_cp) {
     double eta = 1.0 - rho0/rho;
@@ -202,7 +206,8 @@ double VarFcnMG::GetInternalEnergyPerUnitMassFromTemperature(double rho, double 
 
 //------------------------------------------------------------------------------
 
-double VarFcnMG::GetInternalEnergyPerUnitMassFromEnthalpy(double rho, double h) 
+inline double
+VarFcnMG::GetInternalEnergyPerUnitMassFromEnthalpy(double rho, double h) 
 {
   double eta = 1.0 - rho0/rho;
   double first_term = rho0_c0_c0*eta*(1.0 - Gamma0_over_2*eta)/((1.0-s*eta)*(1.0-s*eta));

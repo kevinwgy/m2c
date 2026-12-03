@@ -63,6 +63,11 @@ struct TriangulatedSurface {
   bool CheckSurfaceClosedness(); //!< check whether this is a closed surface
   bool CheckSurfaceOrientationAndClosedness(); //!< more efficient that calling the above two functions seperately
 
+  void WriteSurfaceToFile(const char *filename, const char *nodes_name = "MyNodes", 
+                          const char *elems_name = "MyElems"); //!< Writing 'X' instead of 'X0'
+  void WriteSelectedElementsToFile(std::vector<int>& elem_tags, const char *filename,
+                                   const char *nodes_name = "MyNodes",
+                                   const char *elems_name = "MyElems"); //!< Writing 'X' instead of 'X0'
 
 };
 

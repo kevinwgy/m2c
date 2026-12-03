@@ -494,19 +494,20 @@ MultiSurfaceIntersector::DetectNewEnclosures(int nPossiblePositiveColors,
   // * Case B
   // there exists a map c1->(i, ...) and a map c2->(i, ...), where c1 and c2 are both colors connected
   // to far-field (i.e., enclosure i belongs to far-field in both intersector 1 & 2
-  // * Case C (hybrid of A & B)
-  // there exists a map c1->(i, ...) and a map c2->(i, ...), where c1 OR c2 is a color connected
-  // to far-field, while the other (c2 OR c1) is an enclosure  
-
   for(int i=1; i<=nRegions_jnt; i++) {
+
     //check enclosure i
     bool found = false;
+    bool surf1_caseA(false), surf1_caseB(false);
+    bool surf2_caseA(false), surf2_caseB(false);
+
     for(int j=1; j<=nRegions1; j++) {
       vector<int> &cc(color1_new[j]);
       if(std::find(cc.begin(), cc.end(), -i) != cc.end()) {
         for(auto&& c : cc)
           if(c<0 && c!=-i) {
             found = true; //Case A
+            surf1_caseA = true; 
             break;
           }
       }
@@ -518,10 +519,12 @@ MultiSurfaceIntersector::DetectNewEnclosures(int nPossiblePositiveColors,
         vector<int> &cc(color1_new[j]);
         if(std::find(cc.begin(), cc.end(), -i) != cc.end()) {
           found = true; //Case B
+          surf1_caseB = true;
           break;
         }
       }
     }
+
     if(!found)
       continue; //no need to check c2
 
@@ -532,6 +535,7 @@ MultiSurfaceIntersector::DetectNewEnclosures(int nPossiblePositiveColors,
         for(auto&& c : cc)
           if(c<0 && c!=-i) {
             found = true; //Case A
+            surf2_caseA = true;
             break;
           }
       }
@@ -543,62 +547,39 @@ MultiSurfaceIntersector::DetectNewEnclosures(int nPossiblePositiveColors,
         vector<int> &cc(color2_new[j]);
         if(std::find(cc.begin(), cc.end(), -i) != cc.end()) {
           found = true; //Case B
+          surf2_caseB = true;
           break;
         }
       }
     }
- 
-    if(found)
+
+    if((surf1_caseA && surf2_caseA) || (surf1_caseB && surf2_caseB))
       new_enclosure_color.push_back(-i); 
   }
-
-
-  // ---------------------------------------------------------------------
-  // Step 3: Clean up redundant 'new' enclosures
-  //         If a 'new' enclosure is (entirely) part of an enclosure in c1 or c2,
-  //         Remove it.
-  // ---------------------------------------------------------------------
-  std::set<int> used_c1, used_c2;
-  for(auto it = new_enclosure_color.begin(); it != new_enclosure_color.end();) {
-    int c = -(*it);
-    assert(c>0 && c<=nRegions_jnt);
-    if(colornew_1[c].size()==1 && colornew_1[c][0]<0 &&
-      used_c1.find(-colornew_1[c][0]) == used_c1.end()) {
-      used_c1.insert(-colornew_1[c][0]);
-      it = new_enclosure_color.erase(it);
-      continue;
-    }
-    if(colornew_2[c].size()==1 && colornew_2[c][0]<0 &&
-      used_c2.find(-colornew_2[c][0]) == used_c2.end()) {
-      used_c2.insert(-colornew_2[c][0]);
-      it = new_enclosure_color.erase(it);
-      continue;
-    }
-    it++;
-  }
-
 
   return new_enclosure_color.size();
 }
 
 //-------------------------------------------------------------------------
 
-void
+bool
 MultiSurfaceIntersector::FindNewEnclosureBoundary()
 {
   if(new_enclosure_color.empty())
-    return;
+    return false;
   
   elem_new_status.clear(); //status = 0, 1, 2, or 3 (see Intersector.h)
 
   joint_intersector->BuildLayer1SubdomainScopeAndKDTree(); //need this to find intersections
 
+  int counter = 0;
   for(auto&& cnew : new_enclosure_color) { //repeat the same for each new enclosure (TODO: can be more efficient)
     elem_new_status.push_back(vector<int>());
-    joint_intersector->FindColorBoundary(cnew, elem_new_status.back(), true); //true->captures initial enclosure
+    counter += joint_intersector->FindColorBoundary(cnew, elem_new_status.back(), true);//true:get initial enclosure
     //TODO: Be careful. May need to call FindColorBoundary3Dto2D if we want to properly handle 3D-2D conversion
   }
 
+  return counter>0;
 }
 
 //-------------------------------------------------------------------------
@@ -775,12 +756,14 @@ MultiSurfaceIntersector::FindNewEnclosuresAfterSurfaceUpdate()
     newColor = new_enclosure_color[0]; //use an existing color
 
   FindNewEnclosuresByRefill(newColor); // fills new_enclosure_color
+
+  bool found(false);
   if(!new_enclosure_color.empty()) {
     UpdateJointSurface();
-    FindNewEnclosureBoundary(); // fills elem_new_status
+    found = FindNewEnclosureBoundary(); // fills elem_new_status
   }
 
-  return !new_enclosure_color.empty();
+  return found;
 }
 
 //-------------------------------------------------------------------------
@@ -865,7 +848,7 @@ MultiSurfaceIntersector::FindNewEnclosuresByRefill(int color4new)
   // Step 5: Refill using joint_intersector
   // ------------------------------------------------------------
   bool new_enclosure = joint_intersector->RefillAfterSurfaceUpdate(color4new);
-
+  //imposed_occluded may be added in this call.
 
   // ------------------------------------------------------------
   // Step 6: Update new_enclosure_color
@@ -875,6 +858,24 @@ MultiSurfaceIntersector::FindNewEnclosuresByRefill(int color4new)
       new_enclosure_color.push_back(color4new);
   }
 
+  // ------------------------------------------------------------
+  // Step 7: If joint_intersector->RefillAfterSurfaceUpdate(color4new)
+  //         added 'imposed_occluded' nodes, they should be added
+  //         to one of the two surfaces' intersector. Otherwise,
+  //         MultiPhaseOperator will have trouble updating their ID.
+  // ------------------------------------------------------------
+  int num_imposed_occluded = EBDS_jnt->imposed_occluded_ptr->size();
+  MPI_Allreduce(MPI_IN_PLACE, &num_imposed_occluded, 1, MPI_INT, MPI_SUM, comm);
+  if(num_imposed_occluded>0) {
+    auto &EBDS_x = (ruling_surface_id == 1) ? EBDS2 : EBDS1;
+    double*** color = EBDS_x->Color_ptr->GetDataPointer();
+    for(auto&& ijk : *EBDS_jnt->imposed_occluded_ptr) {
+      assert(coordinates.IsHere(ijk[0],ijk[1],ijk[2],true)); //should be in subdomain
+      color[ijk[2]][ijk[1]][ijk[0]] = 0;
+      EBDS_x->imposed_occluded_ptr->insert(ijk);
+    } 
+    EBDS_x->Color_ptr->RestoreDataPointerAndInsert();
+  }
 }
 
 //-------------------------------------------------------------------------

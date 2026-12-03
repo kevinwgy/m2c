@@ -308,7 +308,7 @@ private:
 //------------------------------------------------------------------------------
 //------------------------------------------------------------------------------
 
-VarFcnTillot::VarFcnTillot(MaterialModelData &data) : VarFcnBase(data)
+inline VarFcnTillot::VarFcnTillot(MaterialModelData &data) : VarFcnBase(data)
 {
 
   if(data.eos != MaterialModelData::TILLOTSON){
@@ -376,7 +376,7 @@ VarFcnTillot::VarFcnTillot(MaterialModelData &data) : VarFcnBase(data)
 
 //------------------------------------------------------------------------------
 
-void
+inline void
 VarFcnTillot::SetupColdEnergyTrajectory()
 {
   assert(temperature_depends_on_density); //otherwise, no need to do this
@@ -394,7 +394,7 @@ VarFcnTillot::SetupColdEnergyTrajectory()
 
 //------------------------------------------------------------------------------
 
-void
+inline void
 VarFcnTillot::ExtendColdEnergyTrajectoryUpwards(double rhomax)
 {
   if(rhomax<=rho_plus.back())
@@ -435,7 +435,7 @@ VarFcnTillot::ExtendColdEnergyTrajectoryUpwards(double rhomax)
 
 //------------------------------------------------------------------------------
 
-void
+inline void
 VarFcnTillot::ExtendColdEnergyTrajectoryDownwards(double rhomin)
 {
   if(rhomin>=rho_minus.back())
@@ -478,7 +478,7 @@ VarFcnTillot::ExtendColdEnergyTrajectoryDownwards(double rhomin)
 
 //------------------------------------------------------------------------------
 
-double
+inline double
 VarFcnTillot::GetColdEnergy(double rho)
 {
   int ind, index;
@@ -521,7 +521,7 @@ VarFcnTillot::GetColdEnergy(double rho)
 
 //------------------------------------------------------------------------------
 
-double
+inline double
 VarFcnTillot::GetInternalEnergyPerUnitMass1(double rho, double p)
 {
   assert(rho>=rhoIV);
@@ -570,7 +570,7 @@ VarFcnTillot::GetInternalEnergyPerUnitMass1(double rho, double p)
 
 //------------------------------------------------------------------------------
 
-double
+inline double
 VarFcnTillot::GetInternalEnergyPerUnitMass2(double rho, double p)
 {
 
@@ -621,7 +621,7 @@ VarFcnTillot::GetInternalEnergyPerUnitMass2(double rho, double p)
 
 //------------------------------------------------------------------------------
 
-double
+inline double
 VarFcnTillot::GetInternalEnergyPerUnitMass3(double rho, double p)
 {
 
@@ -673,7 +673,7 @@ VarFcnTillot::GetInternalEnergyPerUnitMass3(double rho, double p)
 
 //------------------------------------------------------------------------------
 
-double
+inline double
 VarFcnTillot::GetInternalEnergyPerUnitMass12(double rho, double p)
 {
   // Note: Assumes that the solution e is between eIV and eCV!
@@ -705,7 +705,7 @@ VarFcnTillot::GetInternalEnergyPerUnitMass12(double rho, double p)
 
 //------------------------------------------------------------------------------
 
-double
+inline double
 VarFcnTillot::GetInternalEnergyPerUnitMass(double rho, double p)
 {
   if(rho<=0.0) {
@@ -750,7 +750,7 @@ VarFcnTillot::GetInternalEnergyPerUnitMass(double rho, double p)
 
 //------------------------------------------------------------------------------
 
-double
+inline double
 VarFcnTillot::GetDensity(double p, double e)
 {
 
@@ -817,7 +817,7 @@ VarFcnTillot::GetDensity(double p, double e)
 
 //------------------------------------------------------------------------------
 
-double
+inline double
 VarFcnTillot::GetTemperature(double rho, double e)
 {
 
@@ -836,7 +836,7 @@ VarFcnTillot::GetTemperature(double rho, double e)
 
 //------------------------------------------------------------------------------
 
-double
+inline double
 VarFcnTillot::GetInternalEnergyPerUnitMassFromTemperature(double rho, double T)
 {
 
@@ -921,7 +921,7 @@ VarFcnTillot::GetInternalEnergyPerUnitMassFromTemperature(double rho, double T)
 
 //------------------------------------------------------------------------------
 
-double
+inline double
 VarFcnTillot::GetInternalEnergyPerUnitMassFromEnthalpy(double rho, double h)
 {
 
