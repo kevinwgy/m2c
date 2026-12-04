@@ -742,6 +742,9 @@ MultiPhaseOperator::UpdateCellsSweptByEmbeddedSurfaces(SpaceVariable3D &V, Space
         j = (*it)[1];
         k = (*it)[2];
 
+        if(last_resort)
+          fprintf(stdout,"Having trouble with swept surface (%d), node (%d,%d,%d): (%e, %e, %e), current id = %d.\n", surf, i,j,k, global_mesh.GetX(i), global_mesh.GetY(j), global_mesh.GetZ(k), (int)id[k][j][i]);
+
         if(tag[k][j][i]==0) {
           //It is possible (but uncommon) that a swept node is also imposed-occluded.
           //It should have already been updated in Step 2.
@@ -756,6 +759,10 @@ MultiPhaseOperator::UpdateCellsSweptByEmbeddedSurfaces(SpaceVariable3D &V, Space
                                           *(*EBDS)[surf]->imposed_occluded_ptr,
                                           neighbors);
  
+
+        if(last_resort)
+          for(auto&& nei : neighbors)
+           fprintf(stdout,"node (%d,%d,%d) nei: (%d,%d,%d) | %d.\n", i,j,k, nei.first[0], nei.first[1], nei.first[2], nei.second);
 
         // Determine its id: Check the ID of "valid" neighbors
         set<int> tmp_id_s;

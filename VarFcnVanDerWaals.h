@@ -18,6 +18,7 @@
  * Note: This implementation assumes a constant cv. For vdW, this means cp is not a 
  *       constant. The specific heat ratio, gamma, is also not a constant. (By first law of
  *       thermodynamics.)
+ *       This EOS is not convex. It is currently not used in M2C analyses.
  *
  * EOS: Pressure = rho*Rs/(1-b*rho)*(T0 + (e+a*(rho-rho0))/cv) - a*rho*rho
  *      Temperature = T0 + (e + a*(rho-rho0))/cv
@@ -98,6 +99,7 @@ public:
 //------------------------------------------------------------------------------
 //------------------------------------------------------------------------------
 
+inline
 VarFcnVanDerWaals::VarFcnVanDerWaals(MaterialModelData &data) : VarFcnBase(data) {
 
   if(data.eos != MaterialModelData::VAN_DER_WAALS){
@@ -121,7 +123,7 @@ VarFcnVanDerWaals::VarFcnVanDerWaals(MaterialModelData &data) : VarFcnBase(data)
 
 //------------------------------------------------------------------------------
 
-double
+inline double
 VarFcnVanDerWaals::GetDpdrho(double rho, double e)
 {
   double beta = 1.0 - b*rho;
@@ -131,7 +133,7 @@ VarFcnVanDerWaals::GetDpdrho(double rho, double e)
 
 //------------------------------------------------------------------------------
 
-double
+inline double
 VarFcnVanDerWaals::GetInternalEnergyPerUnitMassFromEnthalpy(double rho, double h)
 {
   double T = (h + cv*T0 + 2.0*a*rho - a*rho0)/(cv + Rs/(1.0-b*rho));

@@ -89,7 +89,7 @@ private:
                           double*** color_jnt, std::vector<int>& new_enclosure_color);
 
 
-  void FindNewEnclosureBoundary(); //!< fills elem_new_status
+  bool FindNewEnclosureBoundary(); //!< fills elem_new_status
 
   void ModifyIntersectionsAndOccludedNodes(int id, std::vector<bool> elem_drop_status); //!< modifies intersector[id]
 

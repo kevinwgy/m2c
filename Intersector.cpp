@@ -5,6 +5,7 @@
 
 #include<Intersector.h>
 #include<GeoTools.h>
+#include<NodalConnectivity.h>
 #include<Intersections.h>
 #include<EmbeddedBoundaryDataSet.h>
 #include<CommunicationTools.h>
@@ -1369,28 +1370,89 @@ Intersector::RefillAfterSurfaceUpdate(int color4new)
 
   }
 
-  // fill remaining nodes (new enclosure)
+  // fill remaining nodes (possibly new enclosure)
   imposed_occluded.clear();
+  bool found_new_enclosure = false;
   if(total_remaining_nodes>0) {
     if(!allow_self_intersection) {
       print_warning("Warning: Found %d unresolved nodes after performing %d iterations of refill. "
-                     "Setting them to be occluded.\n", total_remaining_nodes, max_it);
+                     "Setting them to be occluded (imposed).\n", total_remaining_nodes, max_it);
       imposed_occluded = nodes2fill;
       for(auto it = imposed_occluded.begin(); it != imposed_occluded.end(); it++) 
         color[(*it)[2]][(*it)[1]][(*it)[0]] = 0; //set it to occluded. BUT NO NEW INTERSECTIONS!
     }
-    else {//new enclosure (even if there are separate new enclosureS, they will have the same color)
-      for(auto it = nodes2fill.begin(); it != nodes2fill.end(); it++)
-        color[(*it)[2]][(*it)[1]][(*it)[0]] = color4new;
-      for(int cc=nRegions+1; cc<=-color4new; cc++) //activated only if nRegions<-color4new
-        ColorReachesBoundary.push_back(0);
-      nRegions = ColorReachesBoundary.size()-1;
+    else {
+      // In this case, the remaning nodes MAY correspond to a new enclosure that should have color
+      // 'color4new'. However, it may also be that some (or all) of the remaining nodes are undetermined
+      // due to the discrepancy between mesh connectivity and actual geometry. (Note that we only search
+      // for intersections with left, right, top, bottom, back, and front neighbors of each swept node.)
+      // A 'remaning' node may be geometrically connected to an existing region, but not connected to it
+      // through neighboring nodes.
+      // Current rule: If a mesh-connected triangle is entirely within 'remaining nodes', define them as
+      // as a new enclosure. Define the other nodes as 'imposed_occluded'.
+
+      all_nodes2fill.assign(nodes2fill.begin(), nodes2fill.end()); //replaces whater stored earlier
+      CommunicationTools::AllGatherVector(comm, all_nodes2fill);
+      sort(all_nodes2fill.begin(), all_nodes2fill.end());
+      all_nodes2fill.erase(std::unique(all_nodes2fill.begin(), all_nodes2fill.end()), all_nodes2fill.end());
+      // now, duplicates have been removed.
+
+      vector<vector<Int3> > triangles;
+      GeoTools::NodalConnectivity::FindTriangles(all_nodes2fill, triangles);
+      
+      std::set<Int3> all_enclosed_nodes;
+      for(auto&& tri : triangles)
+        for(auto&& nod : tri)
+            all_enclosed_nodes.insert(nod);
+
+      // now, we search for nodes connected to this triangle; add them
+      while(true) {
+        int counter = 0;
+        for(auto&& nod : all_nodes2fill) {
+          if(all_enclosed_nodes.find(nod) != all_enclosed_nodes.end())
+            continue; //already added
+          if((all_enclosed_nodes.find(nod-Int3(1,0,0)) != all_enclosed_nodes.end()) ||
+             (all_enclosed_nodes.find(nod+Int3(1,0,0)) != all_enclosed_nodes.end()) ||
+             (all_enclosed_nodes.find(nod-Int3(0,1,0)) != all_enclosed_nodes.end()) ||
+             (all_enclosed_nodes.find(nod+Int3(0,1,0)) != all_enclosed_nodes.end()) ||
+             (all_enclosed_nodes.find(nod-Int3(0,0,1)) != all_enclosed_nodes.end()) ||
+             (all_enclosed_nodes.find(nod+Int3(0,0,1)) != all_enclosed_nodes.end())) {
+            all_enclosed_nodes.insert(nod); 
+            counter++;
+          }
+        }
+        if(counter==0)
+          break;
+      }
+
+      if(all_enclosed_nodes.size()>0) {//new enclosures found.
+        found_new_enclosure = true;
+        for(auto&& nod : all_enclosed_nodes)
+          if(coordinates.IsHere(nod[0],nod[1],nod[2],false))
+            color[nod[2]][nod[1]][nod[0]] = color4new;
+        for(int cc=nRegions+1; cc<=-color4new; cc++) //activated only if nRegions<-color4new
+          ColorReachesBoundary.push_back(0);
+        nRegions = ColorReachesBoundary.size()-1;
+      }
+
+      //tag remaining nodes as imposed_occluded
+      for(auto&& nod : nodes2fill) {
+        if(all_enclosed_nodes.find(nod) != all_enclosed_nodes.end())
+          continue;
+        imposed_occluded.insert(nod);
+        color[nod[2]][nod[1]][nod[0]] = 0; //set it to occluded. BUT NO NEW INTERSECTIONS!
+      }
+
     }
   }
 
-  // Update "ColorReachesBoundary"
-  if(color) {
-    std::fill(ColorReachesBoundary.begin(), ColorReachesBoundary.end(), 0); //reset to 0
+
+  // fill ColorReachesBoundary if it is empty (i.e., FloodFillColors has not been called)
+  // update it if 'color' has been updated
+  if(ColorReachesBoundary.empty() || color) { 
+
+    ColorReachesBoundary.assign(nRegions+1, 0); //reset to 0
+    
     for(auto it = ghost_nodes_outer.begin(); it != ghost_nodes_outer.end(); it++) {
       if(it->type_projection != GhostPoint::FACE)
         continue;
@@ -1415,7 +1477,7 @@ Intersector::RefillAfterSurfaceUpdate(int color4new)
   if(xf)
     XForward.RestoreDataPointerToLocalVector();
 
-  return total_remaining_nodes>0;
+  return found_new_enclosure;
 }
 
 //-------------------------------------------------------------------------
@@ -1630,7 +1692,7 @@ Intersector::CalculateUnsignedDistanceNearSurface(int nL)
 
 //-------------------------------------------------------------------------
 
-void
+int
 Intersector::FindColorBoundary(int this_color, std::vector<int> &status, bool double_check)
 {
 
@@ -1638,8 +1700,8 @@ Intersector::FindColorBoundary(int this_color, std::vector<int> &status, bool do
   if((this_color==1 && !hasInlet) || (this_color==2 && !hasInlet2) || 
      (this_color==3 && !hasOutlet)|| this_color>3 || this_color==0 ||
      this_color<-nRegions) {
-    print_error("*** Error: (FindColorBoundary) Unable to find the boundary of an invalid color %d.\n",
-                this_color);
+    print_error("*** Error: (FindColorBoundary) Unable to find the boundary of color %d. (nRegions=%d)\n",
+                this_color, nRegions);
     exit_mpi();
   }
 
@@ -1869,29 +1931,33 @@ Intersector::FindColorBoundary(int this_color, std::vector<int> &status, bool do
   MPI_Allreduce(MPI_IN_PLACE, negative_side.data(), negative_side.size(), MPI_INT, MPI_MAX, comm);
 
   // Step 5. Finalize output
+  int counter = 0;
   status.assign(Es.size(), 0);
   for(int i=0; i<(int)Es.size(); i++) {
     if(positive_side[i]>0) {
+      counter++;
       if(negative_side[i]>0)
         status[i] = 3;
       else
         status[i] = 1;
-    } else if(negative_side[i]>0)
+    } else if(negative_side[i]>0) {
+      counter++;
       status[i] = 2;
+    }
   }
-  
 
   // Clean-up
   coordinates.RestoreDataPointerToLocalVector();
   Color.RestoreDataPointerToLocalVector();
  
+  return counter;
 }
 
 //-------------------------------------------------------------------------
 // This is a variant of function above, for 2D or 2D-cylindrical fluid mesh (x-y plane)
 // and 3D structural model.
 // cylindrical_symmetry == true --> cylindrical symmetry; false --> truly 2D
-void
+int
 Intersector::FindColorBoundary3Dto2D(int this_color, bool cylindrical_symmetry,
                                      std::vector<int> &status, bool double_check)
 {
@@ -2297,16 +2363,20 @@ Intersector::FindColorBoundary3Dto2D(int this_color, bool cylindrical_symmetry,
 
 
   // Step 6. Finalize output
+  int counter = 0;
   status.assign(Es.size(), 0);
   for(int i=0; i<(int)Es.size(); i++) {
     assert(positive_side[i]>=0 && negative_side[i]>=0);
     if(positive_side[i]>0) {
+      counter++;
       if(negative_side[i]>0)
         status[i] = 3;
       else
         status[i] = 1;
-    } else if(negative_side[i]>0)
+    } else if(negative_side[i]>0) {
+      counter++;
       status[i] = 2;
+    }
   }
   
 
@@ -2314,6 +2384,7 @@ Intersector::FindColorBoundary3Dto2D(int this_color, bool cylindrical_symmetry,
   coordinates.RestoreDataPointerToLocalVector();
   Color.RestoreDataPointerToLocalVector();
  
+  return counter;
 }
 
 //-------------------------------------------------------------------------

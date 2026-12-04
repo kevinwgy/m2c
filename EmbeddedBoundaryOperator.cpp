@@ -1096,12 +1096,9 @@ EmbeddedBoundaryOperator::TrackSurfaces(int phi_layers)
   vector<bool> modified(intersector.size(), false);
   for(auto&& multiX : multi_intersector) {
 
-    if(!multiX->CheckSurfaceIntersections())
-      continue;
+    multiX->CheckSurfaceIntersections();
 
-    //Now, we know these two surfaces intersect.
-    
-    int numNew = multiX->FindNewEnclosures();
+    int numNew = multiX->FindNewEnclosures(); //need to call it even without surface intersection
     if(numNew>0) {
       if(verbose>=1)
         print("    o Found %d new enclosures due to embedded surface intersections.\n", numNew);
@@ -1162,17 +1159,11 @@ EmbeddedBoundaryOperator::TrackUpdatedSurfaces()
   vector<bool> modified(intersector.size(), false);
   for(auto&& multiX : multi_intersector) {
 
-    bool already_found = multiX->FoundMultiSurfIntersection();
-    if(!multiX->CheckSurfaceIntersections())
-      continue;
+    multiX->CheckSurfaceIntersections();
 
-    //Now, we know these two surfaces intersect.
-    //
-    int numNew = already_found ? multiX->FindNewEnclosuresAfterSurfaceUpdate() //true->1
-                               : multiX->FindNewEnclosures();
-    if(numNew>0) {
+    if(multiX->FindNewEnclosuresAfterSurfaceUpdate()) {
       if(verbose>=1)
-        print("    o Found %d new enclosures due to embedded surface intersections.\n", numNew);
+        print("    o Found new enclosure(s) due to embedded surface intersections.\n");
       int xid = multiX->UpdateIntersectors(); // modifies the involved single-surface intersectors
                                               // NOTE: "color" is NOT updated
       if(xid>=0) //indeed, an interesector was modified
@@ -1180,7 +1171,6 @@ EmbeddedBoundaryOperator::TrackUpdatedSurfaces()
 
       //NOTE: COLOR IS NOT UPDATED!
     }
-
   }
 
   for(int i = 0; i < (int)intersector.size(); i++) {
@@ -1777,8 +1767,9 @@ EmbeddedBoundaryOperator::CalculateTractionAtPoint(Vec3D &p, Vec3D &normal, Vec5
 
   if(iter>=5 && verbose>=1) {
     if(found_sameside)
-      fprintf(stdout,"\033[0;35mWarning: Applied a lofting height of %e (iter=%d) to find valid nodes for interpolating \n"
-                               "         pressure at Gauss point (%e, %e, %e).\033[0m\n",
+      fprintf(stdout,"\033[0;35mWarning: Applied a lofting height of %e (iter=%d) to find valid nodes "
+                     "for interpolating \n"
+                      "         pressure at Gauss point (%e, %e, %e).\033[0m\n",
               loft, iter, p[0], p[1], p[2]);
     //if found_sameside == false, will trigger another warning message below.
   }

@@ -240,11 +240,13 @@ public:
   //! 1 means the positive side (i.e. along "elemNorm") faces the interior, 2 means the negative side faces the\n
   //! interior; 3 means both sides face the interior.
   //! Note: This function assumes colors "i.e. Color" have been calculated
-  void FindColorBoundary(int color, std::vector<int> &status, bool double_check = false);
+  //! This function returns the number of surface elements belonging to the color boundary
+  int FindColorBoundary(int color, std::vector<int> &status, bool double_check = false);
 
   //! A variant of FindColorBoundary, handling 2D (or 2D cylindrical) fluid mesh - 3D structure
-  void FindColorBoundary3Dto2D(int this_color, bool cylindrical_symmetry,
-                               std::vector<int> &status, bool double_check = false);
+  //! This function returns the number of surface elements belonging to the color boundary
+  int FindColorBoundary3Dto2D(int this_color, bool cylindrical_symmetry,
+                              std::vector<int> &status, bool double_check = false);
 
   //! Get pointers to all the results
   std::unique_ptr<EmbeddedBoundaryDataSet> GetPointerToResults();

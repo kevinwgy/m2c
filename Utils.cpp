@@ -183,6 +183,13 @@ void print(MPI_Comm& comm, int i, const char format[],...)
 }
 
 //--------------------------------------------------
+// MPI Rank 0 will open file
+void print_fopen(FILE*& fd, const char *filename)
+{
+  print_fopen(m2c_comm, fd, filename);
+}
+
+//--------------------------------------------------
 // MPI Rank 0 will print to a file
 void print(FILE* fd, const char format[],...)
 {
@@ -215,6 +222,21 @@ void print_flush(FILE* fd)
 
 //--------------------------------------------------
 
+void print_fclose(FILE* fd)
+{
+  int rank;
+  MPI_Comm_rank(m2c_comm,&rank);
+
+  if(!rank) {
+    if(fd)
+      fclose(fd);
+  }
+
+  return;
+}
+
+//--------------------------------------------------
+
 void mpi_barrier()
 {
   MPI_Barrier(m2c_comm);
@@ -225,6 +247,22 @@ void mpi_barrier()
 double walltime()
 {
   return MPI_Wtime(); //returns wall-clock time in seconds
+}
+
+//--------------------------------------------------
+// MPI Rank 0 will open file
+void print_fopen(MPI_Comm& comm, FILE*& fd, const char *filename)
+{
+  int rank;
+  MPI_Comm_rank(comm, &rank);
+
+  fd = nullptr;
+  if(rank != 0)
+    return;
+
+  fd = fopen(filename, "w");
+  if(!fd)
+    fprintf(stdout,"\033[0;31m*** Error: Cannot open file %s for output.\n\033[0m", filename);
 }
 
 //--------------------------------------------------
@@ -254,6 +292,20 @@ void print_flush(MPI_Comm& comm, FILE* fd)
 
   if(!rank) 
     fflush(fd);
+
+  return;
+}
+
+//--------------------------------------------------
+void print_fclose(MPI_Comm& comm, FILE* fd)
+{
+  int rank;
+  MPI_Comm_rank(comm, &rank);
+
+  if(!rank) {
+    if(fd)
+      fclose(fd);
+  } 
 
   return;
 }
